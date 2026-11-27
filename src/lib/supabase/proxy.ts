@@ -5,7 +5,7 @@ import { sanitizeNext } from "@/lib/oauth/pure";
 
 // /api si ověřuje API klíč samo (Authorization: Bearer), cookies session se tu nepoužívá
 // OAuth: discovery, registrace, token a revoke jsou veřejné (volá je klient), /oauth/authorize vyžaduje přihlášení
-const PUBLIC_PREFIXES = ["/login", "/registrace", "/auth", "/api", "/.well-known", "/oauth/register", "/oauth/token", "/oauth/revoke"];
+const PUBLIC_PREFIXES = ["/login", "/manifest.webmanifest", "/registrace", "/auth", "/api", "/.well-known", "/oauth/register", "/oauth/token", "/oauth/revoke"];
 
 /** Obnoví Supabase session v cookies a přesměruje nepřihlášené na /login. */
 export async function updateSession(request: NextRequest) {

@@ -10,6 +10,9 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin", "latin-ext"], we
 export const metadata: Metadata = {
   title: { default: "nexdeals", template: "%s · nexdeals" },
   description: "nexdeals – CRM zaměřené na prodejní pipeline, dealy a aktivity.",
+  applicationName: "nexdeals",
+  // iOS „Přidat na plochu“: název ikony a režim bez lišty prohlížeče
+  appleWebApp: { capable: true, title: "nexdeals", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
