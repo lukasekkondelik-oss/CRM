@@ -19,6 +19,7 @@ import { ACTIVITY_TYPES, personName, type Member, type PersonLite } from "@/lib/
 import type { Activity, ActivityType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { needsNextStep } from "@/lib/deals/delivery";
+import { CompleteDialog, asksForResult } from "./complete-dialog";
 import { ActivityDialog, TYPE_ICON, type DealRef, type DialogMode } from "./activity-dialog";
 import { ActivityCalendar, type CalMode } from "./calendar";
 
@@ -52,6 +53,7 @@ export function ActivitiesView({ initial, deals: initialDeals, persons, members,
   const [calMode, setCalMode] = useState<CalMode>("week");
   const [anchor, setAnchor] = useState(today);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [completing, setCompleting] = useState<Activity | null>(null);
   const [showDone, setShowDone] = useState(false);
 
   const dealMap = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
@@ -97,6 +99,7 @@ export function ActivitiesView({ initial, deals: initialDeals, persons, members,
     router.refresh(); // obnoví odznak v navigaci
     if (!isDone) return;
     const deal = a.deal_id ? dealMap.get(a.deal_id) : undefined;
+    if (asksForResult(a.type)) return void setCompleting({ ...a, done: true, done_at: new Date().toISOString() }); // hovor / schůzka: výsledek + další krok
     if (deal && !needsNextStep(deal)) return; // uzavřený deal (a běžící předplatné) další krok nepotřebuje
     setDialog({
       mode: "next", defaultType: a.type,
@@ -134,6 +137,7 @@ export function ActivitiesView({ initial, deals: initialDeals, persons, members,
           <button type="button" onClick={() => setDialog({ mode: "edit", activity: a })} className={cn("block max-w-full truncate text-left text-sm font-medium hover:text-accent-foreground", a.done && "text-subtle line-through")}>
             {a.subject}
           </button>
+          {a.done && a.result && <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs text-muted-foreground">Výsledek: {a.result}</p>}
           <p className="truncate text-xs text-muted-foreground">
             {ACTIVITY_TYPES[a.type]}
             {deal && <> · <Link href={`/dealy/${deal.id}`} className="hover:text-accent-foreground hover:underline">{deal.title}</Link></>}
@@ -229,6 +233,18 @@ export function ActivitiesView({ initial, deals: initialDeals, persons, members,
         </div>
       )}
 
+      <CompleteDialog
+        open={completing !== null}
+        onOpenChange={(o) => !o && setCompleting(null)}
+        activity={completing}
+        dealTitle={completing?.deal_id ? dealMap.get(completing.deal_id)?.title : null}
+        needsNext={completing?.deal_id && dealMap.get(completing.deal_id) ? needsNextStep(dealMap.get(completing.deal_id)!) : false}
+        hasOtherOpen={!!completing?.deal_id && activities.some((x) => x.deal_id === completing.deal_id && !x.done && x.id !== completing.id)}
+        userId={userId}
+        today={today}
+        onResultSaved={(u) => { setActivities((as) => as.map((x) => (x.id === u.id ? u : x))); router.refresh(); }}
+        onNextCreated={(n) => { setActivities((as) => [...as, n]); router.refresh(); }}
+      />
       <ActivityDialog
         open={dialog !== null}
         onOpenChange={(o) => !o && setDialog(null)}

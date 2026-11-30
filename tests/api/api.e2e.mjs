@@ -184,6 +184,11 @@ try {
   r = await callTool('close_deal', { id: mdeal.id, status: 'lost', lost_reason: 'Cena' }); ok(!r.j.result.isError, 'tool close_deal s důvodem');
   r = await callTool('create_person', { first_name: 'Štítek', last_name: 'Testovací' }); const lper = JSON.parse(r.j.result.content[0].text);
   r = await callTool('set_contact_labels', { type: 'person', id: lper.id, labels: ['Horký', 'Nový štítek'] }); ok(!r.j.result.isError && JSON.parse(r.j.result.content[0].text).label_ids.length === 2, 'tool set_contact_labels (název existující + vytvoření nového)');
+  r = await callTool('create_activity', { subject: 'Hovor s výsledkem', type: 'call', deal_id: mdeal.id }); const resAct = JSON.parse(r.j.result.content[0].text);
+  r = await callTool('complete_activity', { id: resAct.id, result: 'Klient chce nabídku do pátku', next_subject: 'Poslat nabídku', next_type: 'email' }); const compl = JSON.parse(r.j.result.content[0].text);
+  ok(!r.j.result.isError && compl.completed.result === 'Klient chce nabídku do pátku' && compl.next_activity?.subject === 'Poslat nabídku', 'tool complete_activity: výsledek hovoru + další krok');
+  r = await callTool('get_overview', {}); const ov = JSON.parse(r.j.result.content[0].text);
+  ok(Array.isArray(ov.stage_conversion) && ov.stage_conversion[0].stages.length >= 2 && typeof ov.activity_stats_this_month.calls === 'number', 'get_overview: konverze mezi fázemi a statistiky aktivit');
   r = await callTool('search_contacts', { label: 'Neexistuje' }); ok(r.j.result.isError === true, 'tool search_contacts: neznámý štítek → isError');
   r = await callTool('search_contacts', {}); ok(r.j.result.isError === true, 'tool search_contacts bez q i label → isError');
   r = await callTool('search_contacts', { q: 'claude' }); ok(JSON.parse(r.j.result.content[0].text).organizations.length === 1, 'tool search_contacts');

@@ -11,11 +11,12 @@ import { Select } from "@/components/ui/select";
 import { PageHeader } from "@/components/layout/page-header";
 import { TYPE_ICON } from "@/components/activities/activity-dialog";
 import {
-  PERIODS, computeFunnel, computeKpis, computeMonthly, dealsWithoutNextStep, monthLabel, rottingDeals,
-  type DDeal, type DStage, type Period,
+  PERIODS, computeActivityStats, computeFunnel, computeKpis, computeMonthly, computeStageConversion, dealsWithoutNextStep, monthLabel, rottingDeals,
+  type DDeal, type DDoneActivity, type DStage, type DStageMove, type Period,
 } from "@/lib/dashboard";
 import type { DashActivity } from "@/lib/data/dashboard";
 import { formatCZK } from "@/lib/format";
+import { stageColor } from "@/lib/deals/stage-colors";
 import { relativeDay } from "@/lib/dates";
 import type { Member } from "@/lib/deals/helpers";
 import type { Pipeline } from "@/lib/types";
@@ -29,6 +30,7 @@ const WonLostChart = dynamic(() => import("./charts").then((m) => m.WonLostChart
 
 interface Props {
   deals: DDeal[]; stages: DStage[]; pipelines: Pipeline[]; members: Member[]; activities: DashActivity[];
+  moves: DStageMove[]; doneActivities: DDoneActivity[];
   userId: string; now: number; today: string;
 }
 
@@ -53,9 +55,18 @@ function ListCard({ title, icon: Icon, count, children, footer }: { title: strin
   );
 }
 
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border px-3 py-2.5">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-display text-2xl font-semibold leading-tight tabular-nums">{value}</p>
+    </div>
+  );
+}
+
 const MAX = 6;
 
-export function DashboardView({ deals, stages, pipelines, members, activities, userId, now, today }: Props) {
+export function DashboardView({ deals, stages, pipelines, members, activities, moves, doneActivities, userId, now, today }: Props) {
   const [period, setPeriod] = useState<Period>("month");
   const [owner, setOwner] = useState("");
   const [pipelineId, setPipelineId] = useState(pipelines[0]?.id ?? "");
@@ -64,6 +75,8 @@ export function DashboardView({ deals, stages, pipelines, members, activities, u
   const kpis = useMemo(() => computeKpis(deals, stages, f, today), [deals, stages, f, today]);
   const funnel = useMemo(() => computeFunnel(deals, stages, pipelineId, owner), [deals, stages, pipelineId, owner]);
   const monthly = useMemo(() => computeMonthly(deals, f, today), [deals, f, today]);
+  const conversion = useMemo(() => computeStageConversion(deals, stages, moves, pipelineId, f, today), [deals, stages, moves, pipelineId, f, today]);
+  const actStats = useMemo(() => computeActivityStats(doneActivities, f, today), [doneActivities, f, today]);
   const rotting = useMemo(() => rottingDeals(deals, stages, owner, now), [deals, stages, owner, now]);
   const noNext = useMemo(() => dealsWithoutNextStep(deals, owner), [deals, owner]);
 
@@ -149,6 +162,60 @@ export function DashboardView({ deals, stages, pipelines, members, activities, u
                     <tbody>{monthly.map((r) => <tr key={r.key} className="border-t"><td className="py-1">{monthLabel(r.key)}</td><td className="py-1 text-right tabular-nums">{r.won} ({formatCZK(r.wonValue)})</td><td className="py-1 text-right tabular-nums">{r.lost} ({formatCZK(r.lostValue)})</td></tr>)}</tbody>
                   </table>
                 </details>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mb-6 grid gap-4 xl:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm">Konverze mezi fázemi <span className="font-normal text-muted-foreground">· {period === "all" ? "všechny dealy" : `dealy vytvořené ${periodLabel}`}</span></CardTitle></CardHeader>
+              <CardContent>
+                {conversion.length === 0 || conversion[0].reached === 0 ? (
+                  <p className="rounded-lg bg-muted px-3 py-8 text-center text-sm text-muted-foreground">V tomhle období nepřibyl žádný deal. Zkus delší období.</p>
+                ) : (
+                  <ol className="flex flex-col gap-3">
+                    {conversion.map((r, i) => (
+                      <li key={r.id}>
+                        <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                          <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: stageColor(i, conversion.length) }} /><span className="truncate font-medium">{r.name}</span></span>
+                          <span className="whitespace-nowrap tabular-nums"><b>{r.reached}</b> <span className="text-muted-foreground">{r.reached === 1 ? "deal" : r.reached >= 2 && r.reached <= 4 ? "dealy" : "dealů"}</span></span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.name}: ${r.fromStart ?? 0} % ze všech dealů`}>
+                          <div className="h-full rounded-full" style={{ width: `${r.fromStart ?? 0}%`, background: stageColor(i, conversion.length) }} />
+                        </div>
+                        {i > 0 && (
+                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                            {r.fromPrev === null ? "—" : <><b className={cn("font-semibold", r.fromPrev >= 50 ? "text-success" : r.fromPrev >= 25 ? "text-warning" : "text-danger")}>{r.fromPrev.toLocaleString("cs-CZ")} %</b> z předchozí fáze</>} · {(r.fromStart ?? 0).toLocaleString("cs-CZ")} % ze všech
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <p className="mt-4 text-xs text-muted-foreground">Deal se počítá do fáze, kam došel nebo kterou přeskočil. Počítají se dealy vytvořené v zvoleném období.</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm">Hovory a schůzky <span className="font-normal text-muted-foreground">· {periodLabel}{owner ? "" : ", celý tým"}</span></CardTitle></CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-3">
+                  <Stat label="Hovorů" value={String(actStats.calls)} />
+                  <Stat label="Schůzek" value={String(actStats.meetings)} />
+                  <Stat label="E-mailů" value={String(actStats.emails)} />
+                  <Stat label="Úkolů" value={String(actStats.tasks)} />
+                </div>
+                <dl className="mt-4 divide-y rounded-lg border text-sm">
+                  <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <dt className="text-muted-foreground">Hovor → schůzka</dt>
+                    <dd className="tabular-nums">{actStats.callToMeetingPct === null ? "—" : <><b>{actStats.callToMeetingPct.toLocaleString("cs-CZ")} %</b> <span className="text-muted-foreground">({actStats.callToMeeting} z {actStats.dealsWithCall} dealů s hovorem)</span></>}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <dt className="text-muted-foreground">Hovorů na 1 schůzku</dt>
+                    <dd className="tabular-nums">{actStats.callsPerMeeting === null ? "—" : <b>{actStats.callsPerMeeting.toLocaleString("cs-CZ")}</b>}</dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs text-muted-foreground">Počítají se dokončené aktivity v období. „Hovor → schůzka“: kolik dealů s hovorem v období mělo kdykoli i schůzku.</p>
               </CardContent>
             </Card>
           </div>

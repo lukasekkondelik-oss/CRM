@@ -430,3 +430,7 @@ create policy organization_labels_workspace on public.organization_labels for al
   );
 
 revoke all on public.person_labels, public.organization_labels from anon;
+
+-- ===== activity_result =====
+-- Výsledek dokončené aktivity (hovor / schůzka): co se řeklo, jak to dopadlo.
+alter table public.activities add column if not exists result text;

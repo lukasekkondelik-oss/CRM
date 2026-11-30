@@ -1,5 +1,6 @@
 "use client";
 
+import { CompleteDialog, asksForResult } from "@/components/activities/complete-dialog";
 import { CheckMark } from "@/components/ui/check-mark";
 import { needsNextStep } from "@/lib/deals/delivery";
 import { useMemo, useRef, useState } from "react";
@@ -52,6 +53,7 @@ interface Props {
 export function DealActivity({ deal, activities, setActivities, notes, setNotes, history, members, userId, today }: Props) {
   const router = useRouter();
   const [dialog, setDialog] = useState<{ mode: "next" | "edit"; activity?: Activity } | null>(null);
+  const [completing, setCompleting] = useState<Activity | null>(null);
   const [tab, setTab] = useState<"activity" | "note" | "history">("activity");
   const [showAllDone, setShowAllDone] = useState(false);
   const subjectRef = useRef<HTMLInputElement>(null);
@@ -79,7 +81,8 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
     }
     router.refresh(); // obnoví odznak v navigaci
     // jádro workflow: po dokončení aktivity nabídnout další krok (u prohraného, dodaného a běžícího předplatného ne)
-    if (next && needsNextStep(deal)) setDialog({ mode: "next" });
+    if (next && asksForResult(a.type)) setCompleting({ ...a, done: true, done_at: stamp });
+    else if (next && needsNextStep(deal)) setDialog({ mode: "next" });
   }
 
   const timeline = useMemo(() => {
@@ -87,7 +90,7 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
     const items: Item[] = [
       ...done.map((a) => {
         const Icon = TYPE_ICON[a.type];
-        return { id: "a" + a.id, at: a.done_at ?? a.created_at, kind: "activity" as const, node: <><Icon className="size-4 text-success" /><span>Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]})</span></span></> };
+        return { id: "a" + a.id, at: a.done_at ?? a.created_at, kind: "activity" as const, node: <><Icon className="size-4 text-success" /><span className="min-w-0">Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]})</span>{a.result && <span className="mt-0.5 block whitespace-pre-wrap break-words text-muted-foreground">Výsledek: {a.result}</span>}</span></> };
       }),
       ...notes.map((n) => ({ id: "n" + n.id, at: n.created_at, kind: "note" as const, node: <><StickyNote className="size-4 text-warning" /><span className="min-w-0"><span className="whitespace-pre-wrap break-words">{n.content}</span> <span className="text-xs text-muted-foreground">· {memberName(n.author_id)}</span></span></> })),
       ...history.map((h) => ({ id: "h" + h.id, at: h.changed_at, kind: "history" as const, node: <><History className="size-4 text-muted-foreground" /><span>{historyText(h)} <span className="text-xs text-muted-foreground">· {memberName(h.changed_by)}</span></span></> })),
@@ -140,7 +143,10 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
               {(showAllDone ? done : done.slice(0, 3)).map((a) => (
                 <li key={a.id} className="flex items-center gap-3 py-2">
                   <button type="button" aria-label="Vrátit mezi plánované" onClick={() => toggleDone(a)}><CheckMark done /></button>
-                  <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground line-through">{a.subject}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-muted-foreground line-through">{a.subject}</p>
+                    {a.result && <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs text-muted-foreground">{a.result}</p>}
+                  </div>
                   <span className="text-xs text-muted-foreground">{formatDate(a.done_at)}</span>
                 </li>
               ))}
@@ -199,6 +205,18 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
         onSaved={(a) => { setActivities((as) => (as.some((x) => x.id === a.id) ? as.map((x) => (x.id === a.id ? a : x)) : [...as, a])); router.refresh(); }}
         onDeleted={(id) => { setActivities((as) => as.filter((x) => x.id !== id)); router.refresh(); }}
         onComplete={(a) => toggleDone(a)}
+      />
+      <CompleteDialog
+        open={completing !== null}
+        onOpenChange={(o) => !o && setCompleting(null)}
+        activity={completing}
+        dealTitle={deal.title}
+        needsNext={needsNextStep(deal)}
+        hasOtherOpen={activities.some((x) => !x.done && x.id !== completing?.id)}
+        userId={userId}
+        today={today}
+        onResultSaved={(u) => { setActivities((as) => as.map((x) => (x.id === u.id ? u : x))); router.refresh(); }}
+        onNextCreated={(n) => { setActivities((as) => [...as, n]); router.refresh(); }}
       />
     </div>
   );

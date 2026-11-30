@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { searchDeals } from "@/lib/contacts/search";
 import { addDays } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
@@ -65,6 +66,7 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
   const [duration, setDuration] = useState(activity?.duration_min ? String(activity.duration_min) : "");
   const [assignee, setAssignee] = useState(activity ? (activity.assigned_to ?? "") : userId);
   const [note, setNote] = useState(activity?.note ?? "");
+  const [result, setResult] = useState(activity?.result ?? "");
   const [pickedDeal, setPickedDeal] = useState<DealRef | null>(null);
   const [dealOptions, setDealOptions] = useState<DealRef[]>([]);
   const [busy, setBusy] = useState(false);
@@ -81,6 +83,7 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
     const fields = {
       type, subject: subject.trim(), note: note.trim() || null, due_date: date || null, due_time: time || null,
       duration_min: Number(duration) > 0 ? Math.round(Number(duration)) : null, assigned_to: assignee || null,
+      ...(mode === "edit" && activity?.done ? { result: result.trim() || null } : {}),
     };
     const sb = createClient();
     const res = mode === "edit" && activity
@@ -187,6 +190,13 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
         <Label htmlFor="ac-note">Poznámka</Label>
         <Input id="ac-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Volitelné" />
       </div>
+
+      {mode === "edit" && activity?.done && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="ac-result">Výsledek</Label>
+          <Textarea id="ac-result" rows={3} value={result} onChange={(e) => setResult(e.target.value)} placeholder="Co se řeklo, jak to dopadlo" />
+        </div>
+      )}
 
       <DialogFooter className="items-center justify-between sm:justify-between">
         <div className="flex gap-1">

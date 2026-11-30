@@ -100,3 +100,13 @@ v seznamech Osoby/Firmy je filtr podle štítku (`?label=`), štítky jsou v exp
 
 `/realizace` – přehled vyhraných dealů, na kterých se ještě pracuje, a běžících předplatných: počty a hodnota, další krok,
 u předplatného datum „Běží do“ se zvýrazněním „Do 30 dní“ / „Skončilo“. Číslo u položky v menu = počet takových dealů.
+
+## Výsledek hovoru / schůzky a měření
+
+Po odškrtnutí **hovoru nebo schůzky** vyskočí okno „Jak to dopadlo?“: zápis výsledku (rychlé volby vloží větu a navrhnou další krok)
+a rovnou naplánování další aktivity – pokud k dealu ještě žádná není, formulář je rozbalený. Výsledek se ukládá do `activities.result`
+(migrace `20261124000000_activity_result.sql`) a zobrazuje se v timeline dealu, na kartě osoby/firmy i v Aktivitách; jde ho upravit v detailu aktivity.
+API/MCP: `complete_activity` přijímá `result`.
+
+Dashboard má kartu **Konverze mezi fázemi** (kolik dealů došlo do každé fáze, % z předchozí fáze a ze všech; kohorta dealů vytvořených v období)
+a kartu **Hovory a schůzky** (počty, „hovor → schůzka“ v %, hovorů na 1 schůzku). Totéž vrací `get_overview` (`stage_conversion`, `activity_stats_this_month`).

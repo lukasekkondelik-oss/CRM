@@ -5,7 +5,7 @@ import { ApiError, notFound } from "./errors";
 import { emptyToNull, me, must, TODAY, type Ctx, type Row } from "./repo-core";
 import type { activityComplete, activityCreate, activityListQuery, activityUpdate, noteCreate, noteListQuery } from "./schemas";
 
-const COLS = "id, type, subject, note, due_date, due_time, duration_min, done, done_at, deal_id, person_id, organization_id, assigned_to, created_at";
+const COLS = "id, type, subject, note, result, due_date, due_time, duration_min, done, done_at, deal_id, person_id, organization_id, assigned_to, created_at";
 
 export async function listActivities(ctx: Ctx, q: z.infer<typeof activityListQuery>) {
   let query = ctx.db.from("activities").select(COLS, { count: "exact" }).eq("workspace_id", ctx.workspaceId);
@@ -54,7 +54,7 @@ export async function updateActivity(ctx: Ctx, id: string, patch: z.infer<typeof
 
 /** Dokončí aktivitu; volitelně hned naplánuje další krok na stejný deal (workflow „vždy další krok“). */
 export async function completeActivity(ctx: Ctx, id: string, input: z.infer<typeof activityComplete>) {
-  const rows = must(await ctx.db.from("activities").update({ done: true }).eq("workspace_id", ctx.workspaceId).eq("id", id).select(COLS)) as (Row & { deal_id: string | null; person_id: string | null; organization_id: string | null; type: string })[];
+  const rows = must(await ctx.db.from("activities").update({ done: true, ...(input.result?.trim() ? { result: input.result.trim() } : {}) }).eq("workspace_id", ctx.workspaceId).eq("id", id).select(COLS)) as (Row & { deal_id: string | null; person_id: string | null; organization_id: string | null; type: string })[];
   const done = rows[0];
   if (!done) throw notFound("Aktivita");
   let next: Row | null = null;

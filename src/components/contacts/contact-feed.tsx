@@ -98,7 +98,7 @@ export function ContactFeed({ activities, notes: initialNotes, deals, members, t
                 <li key={id} className="flex items-start gap-3 text-sm">
                   {a ? (() => { const Icon = ICON[a.type]; return <Icon className="mt-0.5 size-4 shrink-0 text-success" />; })() : <StickyNote className="mt-0.5 size-4 shrink-0 text-warning" />}
                   <div className="min-w-0 flex-1">
-                    {a ? <p>Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]}){dealLink(a.deal_id)}</span></p>
+                    {a ? <p>Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]}){dealLink(a.deal_id)}</span>{a.result && <span className="mt-0.5 block whitespace-pre-wrap break-words text-muted-foreground">Výsledek: {a.result}</span>}</p>
                        : <p><span className="whitespace-pre-wrap break-words">{n!.content}</span> <span className="text-xs text-muted-foreground">· {who(n!.author_id)}{dealLink(n!.deal_id)}</span></p>}
                   </div>
                   <time className="whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(at)}</time>

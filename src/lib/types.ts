@@ -33,7 +33,7 @@ export interface Deal {
   stage_changed_at: string; position: number; created_at: string; updated_at: string;
 }
 export interface Activity {
-  id: string; workspace_id: string; type: ActivityType; subject: string; note: string | null;
+  id: string; workspace_id: string; type: ActivityType; subject: string; note: string | null; result: string | null;
   due_date: string | null; due_time: string | null; duration_min: number | null; done: boolean;
   done_at: string | null; deal_id: string | null; person_id: string | null;
   organization_id: string | null; assigned_to: string | null; created_at: string;

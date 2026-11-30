@@ -86,7 +86,7 @@ export const activityListQuery = z.object({
   type: activityType.optional(), limit, offset,
 });
 const activityFields = {
-  type: activityType.optional(), note: text(5000).nullable().optional(),
+  type: activityType.optional(), note: text(5000).nullable().optional(), result: text(5000).nullable().optional(),
   due_date: isoDate.nullable().optional(), due_time: isoTime.nullable().optional(),
   duration_min: z.number().int().min(1).max(1440).nullable().optional(),
   assigned_to: id.nullable().optional(),
@@ -98,6 +98,8 @@ export const activityCreate = z.object({
 export const activityUpdate = z.object({ subject: text(300).min(1).optional(), ...activityFields })
   .refine((v) => Object.keys(v).length > 0, "Zadej aspoň jedno pole ke změně.");
 export const activityComplete = z.object({
+  /** výsledek hovoru / schůzky (co se řeklo, jak to dopadlo) */
+  result: text(5000).optional(),
   /** další krok – naplánuje navazující aktivitu na stejný deal (jádro workflow) */
   next: z.object({ subject: text(300).min(1), type: activityType.optional(), due_date: isoDate.optional(), due_time: isoTime.optional(), note: text(5000).optional() }).optional(),
 });

@@ -1,4 +1,4 @@
-import { computeKpis, computeFunnel, computeMonthly, rottingDeals, dealsWithoutNextStep, periodStart, type DDeal, type DStage } from "../../src/lib/dashboard.ts";
+import { computeActivityStats, computeStageConversion, computeKpis, computeFunnel, computeMonthly, rottingDeals, dealsWithoutNextStep, periodStart, type DDeal, type DStage } from "../../src/lib/dashboard.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 test("dashboard: KPI, funnel, měsíční graf, hnití", () => {
@@ -49,4 +49,34 @@ const withDelivery = [...deals, won("w1", "in_progress"), won("w2", "ongoing"), 
 assert.deepEqual(dealsWithoutNextStep(withDelivery, "").map((d) => d.id).filter((x) => x.startsWith("w")), ["w1"]);
 
 
+});
+
+test("konverze mezi fázemi a statistiky hovorů", () => {
+  const today = "2026-11-19";
+  const stages: DStage[] = ["Lead", "Hovor", "Schůzka", "Nabídka"].map((name, i) => ({ id: "s" + i, pipeline_id: "p", name, position: i, probability: 10, rotting_days: null }));
+  const mk = (id: string, stage: number, owner = "u1", created = "2026-11-02T10:00:00Z"): DDeal => ({ id, title: id, value: 1, status: "open", stage_id: "s" + stage, pipeline_id: "p", owner_id: owner, won_at: null, lost_at: null, stage_changed_at: created, openActivities: 0, created_at: created });
+  // a: Lead→Hovor→Schůzka (teď Schůzka), b: Lead→Hovor (teď Hovor), c: zůstal v Leadu, d: přeskočil rovnou do Nabídky, e: jiný vlastník, f: starý deal mimo období
+  const deals = [mk("a", 2), mk("b", 1), mk("c", 0), mk("d", 3), mk("e", 1, "u2"), mk("f", 3, "u1", "2026-01-05T10:00:00Z")];
+  const mv = (deal_id: string, o: string, n: string, at: string) => ({ deal_id, old_value: o, new_value: n, changed_at: at });
+  const moves = [mv("a", "Lead", "Hovor", "2026-11-03T10:00:00Z"), mv("a", "Hovor", "Schůzka", "2026-11-05T10:00:00Z"), mv("b", "Lead", "Hovor", "2026-11-03T10:00:00Z"), mv("d", "Lead", "Nabídka", "2026-11-04T10:00:00Z"), mv("e", "Lead", "Hovor", "2026-11-03T10:00:00Z")];
+  const rows = computeStageConversion(deals, stages, moves, "p", { period: "month", owner: "u1" }, today);
+  assert.deepEqual(rows.map((r) => r.reached), [4, 3, 2, 1]); // a, b, c, d; „d“ přeskočil Hovor a Schůzku, ale počítá se jako dosažené
+  assert.deepEqual(rows.map((r) => r.fromPrev), [100, 75, 66.7, 50]);
+  assert.deepEqual(rows.map((r) => r.fromStart), [100, 75, 50, 25]);
+  // bez filtru vlastníka a období přibude e a f
+  const all = computeStageConversion(deals, stages, moves, "p", { period: "all", owner: "" }, today);
+  assert.deepEqual(all.map((r) => r.reached), [6, 5, 3, 2]);
+  assert.deepEqual(computeStageConversion(deals, stages, moves, "neexistuje", { period: "all", owner: "" }, today), []);
+  assert.equal(computeStageConversion([], stages, [], "p", { period: "all", owner: "" }, today)[0].fromPrev, null);
+
+  const done = (deal_id: string | null, type: string, at: string, who = "u1") => ({ deal_id, type, done_at: at, assigned_to: who });
+  const acts = [done("a", "call", "2026-11-03T10:00:00Z"), done("a", "call", "2026-11-04T10:00:00Z"), done("b", "call", "2026-11-04T11:00:00Z"), done("c", "call", "2026-11-04T12:00:00Z"),
+    done("a", "meeting", "2026-11-10T10:00:00Z"), done("b", "email", "2026-11-04T10:00:00Z"), done("c", "call", "2026-05-01T10:00:00Z"), done("a", "call", "2026-11-04T10:00:00Z", "u2"), done(null, "call", "2026-11-04T10:00:00Z")];
+  const st = computeActivityStats(acts, { period: "month", owner: "u1" }, today);
+  assert.deepEqual([st.calls, st.meetings, st.emails], [5, 1, 1]);
+  assert.equal(st.dealsWithCall, 3); assert.equal(st.callToMeeting, 1); assert.equal(st.callToMeetingPct, 33.3); assert.equal(st.callsPerMeeting, 5);
+  const t = computeActivityStats(acts, { period: "all", owner: "" }, today);
+  assert.equal(t.calls, 7); // celý tým včetně starého hovoru a hovoru bez dealu
+  const none = computeActivityStats([], { period: "month", owner: "" }, today);
+  assert.equal(none.callToMeetingPct, null); assert.equal(none.callsPerMeeting, null);
 });

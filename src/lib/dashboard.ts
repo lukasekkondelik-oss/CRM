@@ -13,6 +13,8 @@ export interface DDeal {
   stage_changed_at: string;
   openActivities: number;
   delivery_status?: string | null;
+  /** vznik dealu (pro kohortu v konverzích) */
+  created_at?: string;
 }
 export interface DStage { id: string; pipeline_id: string; name: string; position: number; probability: number; rotting_days: number | null }
 
@@ -136,3 +138,85 @@ export function rottingDeals(deals: DDeal[], stages: DStage[], owner: string, no
 
 export const dealsWithoutNextStep = (deals: DDeal[], owner: string) =>
   deals.filter((d) => (d.status === "open" || (d.status === "won" && d.delivery_status === "in_progress")) && d.openActivities === 0 && byOwner(d, owner)).sort((a, b) => b.value - a.value);
+
+// ---------------------------------------------------------------------------
+// Konverze mezi fázemi a statistiky hovorů / schůzek
+// ---------------------------------------------------------------------------
+
+/** Změna fáze z historie dealu (názvy fází, jak je zapisuje trigger). */
+export interface DStageMove { deal_id: string; old_value: string | null; new_value: string | null; changed_at: string }
+/** Dokončená aktivita. */
+export interface DDoneActivity { deal_id: string | null; type: string; done_at: string | null; assigned_to: string | null }
+
+export interface ConversionRow {
+  id: string; name: string;
+  /** kolik dealů do fáze (nebo za ni) došlo */
+  reached: number;
+  /** % z předchozí fáze (u první 100) nebo null, když v předchozí nikdo nebyl */
+  fromPrev: number | null;
+  /** % ze všech dealů v první fázi */
+  fromStart: number | null;
+}
+
+const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
+
+/**
+ * Konverze mezi fázemi pro kohortu dealů vytvořených v období. Deal „došel“ do fáze, pokud v ní někdy byl nebo ji přeskočil
+ * (počítá se nejdál dosažená fáze). Počáteční fáze = původní fáze z první změny, jinak aktuální.
+ */
+export function computeStageConversion(deals: DDeal[], stages: DStage[], moves: DStageMove[], pipelineId: string, f: Filters, today: string): ConversionRow[] {
+  const rows = stages.filter((s) => s.pipeline_id === pipelineId).sort((a, b) => a.position - b.position);
+  if (!rows.length) return [];
+  const idxByName = new Map(rows.map((s, i) => [s.name, i]));
+  const idxById = new Map(rows.map((s, i) => [s.id, i]));
+  const from = periodStart(f.period, today);
+
+  const byDeal = new Map<string, DStageMove[]>();
+  for (const m of moves) byDeal.set(m.deal_id, [...(byDeal.get(m.deal_id) ?? []), m]);
+
+  const reached = rows.map(() => 0);
+  for (const d of deals) {
+    if (d.pipeline_id !== pipelineId || !byOwner(d, f.owner)) continue;
+    if (from && !(d.created_at && dayOf(d.created_at) >= from)) continue;
+    const ms = (byDeal.get(d.id) ?? []).sort((a, b) => a.changed_at.localeCompare(b.changed_at));
+    let max = ms.length ? (idxByName.get(ms[0].old_value ?? "") ?? -1) : (idxById.get(d.stage_id) ?? -1);
+    for (const m of ms) max = Math.max(max, idxByName.get(m.new_value ?? "") ?? -1);
+    max = Math.max(max, idxById.get(d.stage_id) ?? -1);
+    for (let i = 0; i <= max; i++) reached[i]++;
+  }
+  return rows.map((s, i) => ({
+    id: s.id, name: s.name, reached: reached[i],
+    fromPrev: i === 0 ? (reached[0] > 0 ? 100 : null) : pct(reached[i], reached[i - 1]),
+    fromStart: pct(reached[i], reached[0]),
+  }));
+}
+
+export interface ActivityStats {
+  calls: number; meetings: number; emails: number; tasks: number;
+  /** dealy s dokončeným hovorem v období */
+  dealsWithCall: number;
+  /** z nich dealy, u kterých proběhla (kdykoli) schůzka */
+  callToMeeting: number;
+  /** % hovorů, které vedly ke schůzce (0–100) nebo null */
+  callToMeetingPct: number | null;
+  /** průměr hovorů na jednu schůzku v období nebo null */
+  callsPerMeeting: number | null;
+}
+
+/** Statistiky dokončených aktivit v období (podle vlastníka = přiřazený člen). */
+export function computeActivityStats(done: DDoneActivity[], f: Filters, today: string): ActivityStats {
+  const from = periodStart(f.period, today);
+  const mine = done.filter((a) => !f.owner || a.assigned_to === f.owner);
+  const inP = mine.filter((a) => inPeriod(a.done_at, from));
+  const count = (type: string) => inP.filter((a) => a.type === type).length;
+  const meetingDeals = new Set(mine.filter((a) => a.type === "meeting" && a.deal_id).map((a) => a.deal_id as string));
+  const callDeals = new Set(inP.filter((a) => a.type === "call" && a.deal_id).map((a) => a.deal_id as string));
+  const converted = [...callDeals].filter((id) => meetingDeals.has(id)).length;
+  const calls = count("call"), meetings = count("meeting");
+  return {
+    calls, meetings, emails: count("email"), tasks: count("task"),
+    dealsWithCall: callDeals.size, callToMeeting: converted,
+    callToMeetingPct: pct(converted, callDeals.size),
+    callsPerMeeting: meetings > 0 ? Math.round((calls / meetings) * 10) / 10 : null,
+  };
+}
