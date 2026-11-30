@@ -58,6 +58,7 @@ http.createServer((req, res) => {
       }
       if (req.method === 'POST') {
         const items = (Array.isArray(entry.b) ? entry.b : [entry.b]).map((r) => { const o = { id: uuid(), ...Object.fromEntries(Object.entries(defaults[table] || {}).map(([k, v]) => [k, typeof v === 'function' ? v() : v])), ...r }; applyTriggers(table, o, null); return o; });
+        if (prefer.includes('ignore-duplicates') && url.searchParams.get('on_conflict')) { const cols = url.searchParams.get('on_conflict').split(','); const dup = (it) => T[table].some((r) => cols.every((c) => r[c] === it[c])); const keep = items.filter((it) => !dup(it)); T[table].push(...keep); return wantRep ? finish(keep, 201) : send(res, 201); }
         T[table].push(...items); return wantRep ? finish(items, 201) : send(res, 201);
       }
       if (req.method === 'PATCH') {

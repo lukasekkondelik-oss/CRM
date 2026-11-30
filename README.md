@@ -110,3 +110,18 @@ API/MCP: `complete_activity` přijímá `result`.
 
 Dashboard má kartu **Konverze mezi fázemi** (kolik dealů došlo do každé fáze, % z předchozí fáze a ze všech; kohorta dealů vytvořených v období)
 a kartu **Hovory a schůzky** (počty, „hovor → schůzka“ v %, hovorů na 1 schůzku). Totéž vrací `get_overview` (`stage_conversion`, `activity_stats_this_month`).
+
+## Google: e-maily v CRM a online call s Meetem
+
+Nastavení → **Google** (migrace `20261125000000_google_integration.sql`, testy `supabase/tests/google_test.sql`, `tests/unit/google.test.ts`, `bash tests/api/run-google.sh`).
+
+- **Propojení:** OAuth 2.0 s offline přístupem. Tokeny se ukládají **šifrovaně** (AES-256-GCM, klíč `GOOGLE_TOKEN_KEY`), klient je nikdy nevidí
+  (sloupce nemají GRANT pro `authenticated`, čte je jen server přes service role). Oprávnění: `calendar.events`, `gmail.readonly`.
+- **Nastavení Google Cloud (jednorázově):** projekt, zapnout Gmail API + Calendar API, OAuth consent screen typu **Internal** (Workspace organizace → bez verifikace Googlem),
+  klient typu Web application s redirect URI `https://<doména>/api/google/callback`, proměnné `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` (+ volitelně `CRON_SECRET`) na Vercelu.
+  Pro cizí zákazníky (externí uživatelé) vyžaduje Gmail scope verifikaci aplikace Googlem a bezpečnostní audit.
+- **E-maily:** synchronizace přes Gmail History API (první běh: posledních 90 dní, max. 400 zpráv; dál jen přírůstky). Ukládají se **jen zprávy, kde je v Od / Komu / Kopie osoba z CRM**;
+  ostatní pošta se nečte do databáze. E-maily se zobrazují u osoby, firmy a dealu (rozbalitelné, odkaz do Gmailu, „Odebrat z CRM“). Synchronizace běží při otevření aplikace
+  a každých 5 minut, noční běh zajišťuje Vercel Cron (`vercel.json`).
+- **Online call:** u aktivity typu Schůzka přepínač „Online call (Google Meet) a pozvánka“ → událost v primárním kalendáři s Meetem, pozvánku rozešle Google (`sendUpdates=all`).
+  Změna termínu událost aktualizuje, smazání aktivity ji zruší. Vyžaduje datum a čas.

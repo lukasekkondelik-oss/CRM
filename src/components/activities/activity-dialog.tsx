@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CheckCircle2, Flag, ListChecks, Loader2, Mail, Phone, Trash2, Users } from "lucide-react";
+import { CheckCircle2, ExternalLink, Flag, ListChecks, Loader2, Mail, Phone, Trash2, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useGoogle } from "@/components/google/google-context";
 import { searchDeals } from "@/lib/contacts/search";
 import { addDays } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
@@ -71,14 +72,31 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
   const [dealOptions, setDealOptions] = useState<DealRef[]>([]);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // online call (Google Meet + pozvánka)
+  const google = useGoogle();
+  const [online, setOnline] = useState(!!activity?.google_event_id);
+  const [attendee, setAttendee] = useState(activity?.attendee_email ?? "");
 
   const deal = presetDeal ?? pickedDeal;
+  const personId = deal?.person_id ?? link?.person_id ?? activity?.person_id ?? null;
+  const wantOnline = type === "meeting" && online;
+  const needsTime = wantOnline && (!date || !time);
+
+  // e-mail účastníka předvyplníme z osoby u dealu
+  useEffect(() => {
+    if (!wantOnline || attendee || !personId) return;
+    let alive = true;
+    createClient().from("persons").select("email").eq("id", personId).maybeSingle().then(({ data }) => {
+      if (alive && data?.email) setAttendee((cur) => cur || (data.email as string));
+    });
+    return () => { alive = false; };
+  }, [wantOnline, personId, attendee]);
   const fixedDeal = !!presetDeal || mode === "edit";
   const title = mode === "edit" ? "Upravit aktivitu" : mode === "next" ? "Naplánovat další aktivitu?" : "Nová aktivita";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!subject.trim() || busy) return;
+    if (!subject.trim() || busy || needsTime) return;
     setBusy(true);
     const fields = {
       type, subject: subject.trim(), note: note.trim() || null, due_date: date || null, due_time: time || null,
@@ -94,15 +112,32 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
           person_id: deal?.person_id ?? link?.person_id ?? null,
           organization_id: deal?.organization_id ?? link?.organization_id ?? null,
         }).select().single();
-    setBusy(false);
-    if (res.error || !res.data) return void toast.error("Aktivitu se nepodařilo uložit.");
+    if (res.error || !res.data) { setBusy(false); return void toast.error("Aktivitu se nepodařilo uložit."); }
+    let saved = res.data as Activity;
     toast.success(mode === "edit" ? "Aktivita upravena" : "Aktivita naplánována");
-    onSaved(res.data as Activity, deal);
+    if (wantOnline) {
+      const g = await fetch("/api/google/meet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activity_id: saved.id, attendee_email: attendee.trim() }) });
+      const j = await g.json().catch(() => null);
+      if (g.ok) {
+        saved = { ...saved, google_event_id: j.data.event_id, meet_url: j.data.meet_url, attendee_email: attendee.trim() || null };
+        toast.success(attendee.trim() ? "Událost je v kalendáři a pozvánka odešla klientovi" : "Událost je v kalendáři");
+      } else toast.error(j?.error?.message ?? "Událost v Google Kalendáři se nepodařilo vytvořit.");
+    } else if (activity?.google_event_id) {
+      const g = await fetch(`/api/google/meet?activity_id=${activity.id}`, { method: "DELETE" });
+      if (g.ok) saved = { ...saved, google_event_id: null, meet_url: null };
+      else toast.error("Událost se nepodařilo odebrat z Google Kalendáře.");
+    }
+    setBusy(false);
+    onSaved(saved, deal);
     onOpenChange(false);
   }
 
   async function remove() {
     if (!activity) return;
+    if (activity.google_event_id) {
+      const g = await fetch(`/api/google/meet?activity_id=${activity.id}`, { method: "DELETE" });
+      if (!g.ok) return void toast.error("Událost se nepodařilo smazat z Google Kalendáře, aktivita zůstala.");
+    }
     const { error } = await createClient().from("activities").delete().eq("id", activity.id);
     if (error) return void toast.error("Aktivitu se nepodařilo smazat.");
     toast.success("Aktivita smazána");
@@ -191,6 +226,32 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
         <Input id="ac-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Volitelné" />
       </div>
 
+      {type === "meeting" && (
+        <div className="rounded-lg border bg-surface-1 p-3">
+          {google.connected ? (
+            <div className="flex flex-col gap-3">
+              <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
+                <span className="flex items-center gap-2"><Video className="size-4" /> Online call (Google Meet) a pozvánka</span>
+                <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="size-4 accent-[var(--primary)]" aria-label="Online call přes Google Meet" />
+              </label>
+              {online && (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="ac-attendee">E-mail klienta (dostane pozvánku)</Label>
+                    <Input id="ac-attendee" type="email" value={attendee} onChange={(e) => setAttendee(e.target.value)} placeholder="klient@firma.cz" autoComplete="off" />
+                  </div>
+                  {needsTime && <p className="text-xs text-warning">Pro událost v kalendáři vyplň datum i čas.</p>}
+                  {activity?.meet_url && <a href={activity.meet_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-accent-foreground hover:underline"><ExternalLink className="size-3.5" /> Otevřít Google Meet</a>}
+                  <p className="text-xs text-muted-foreground">Událost se vytvoří v kalendáři <b className="font-medium">{google.email}</b>. Pozvánku rozešle Google; změna termínu ji aktualizuje, smazání aktivity událost zruší.</p>
+                </>
+              )}
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Video className="size-4" /> Online call s Google Meet: <Link href="/nastaveni?tab=google" className="text-accent-foreground hover:underline">připoj Google účet</Link></p>
+          )}
+        </div>
+      )}
+
       {mode === "edit" && activity?.done && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="ac-result">Výsledek</Label>
@@ -213,7 +274,7 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
         </div>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{mode === "next" ? "Přeskočit" : "Zrušit"}</Button>
-          <Button type="submit" disabled={!subject.trim() || busy}>
+          <Button type="submit" disabled={!subject.trim() || busy || needsTime}>
             {busy && <Loader2 className="animate-spin" />} {mode === "edit" ? "Uložit" : "Naplánovat"}
           </Button>
         </div>

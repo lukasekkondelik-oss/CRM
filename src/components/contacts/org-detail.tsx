@@ -17,6 +17,7 @@ import { personName } from "@/lib/deals/helpers";
 import { formatDate } from "@/lib/format";
 import type { loadOrg } from "@/lib/data/contacts";
 import type { Organization } from "@/lib/types";
+import { EmailList } from "@/components/google/email-list";
 import { LabelPicker } from "@/components/labels/label-picker";
 import { ContactFeed } from "./contact-feed";
 import { InlineText, makePatcher, Row } from "./field-row";
@@ -117,6 +118,7 @@ export function OrgDetail({ data, today }: { data: Data; today: string }) {
             </CardContent>
           </Card>
           <LinkedDeals deals={data.deals} stages={data.stages} pipelines={data.pipelines} userId={data.userId} link={{ organization_id: org.id }} />
+          <EmailList emails={data.emails} userId={data.userId} />
           <ContactFeed activities={data.activities} notes={data.notes} deals={data.deals} members={data.members} today={today} target={{ organization_id: org.id }} />
         </div>
       </div>

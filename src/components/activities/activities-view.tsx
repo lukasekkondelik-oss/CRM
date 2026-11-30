@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CalendarCheck, CalendarDays, List, Plus } from "lucide-react";
+import { CalendarCheck, CalendarDays, List, Plus, Video } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -144,6 +144,7 @@ export function ActivitiesView({ initial, deals: initialDeals, persons, members,
             {person && <> · <Link href={`/osoby/${person.id}`} className="hover:text-accent-foreground hover:underline">{personName(person)}</Link></>}
           </p>
         </div>
+        {a.meet_url && !a.done && <a href={a.meet_url} target="_blank" rel="noopener noreferrer" aria-label="Připojit se na Google Meet" className="flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground hover:underline"><Video className="size-3" /> Meet</a>}
         {a.due_time && <span className={cn("text-xs tabular-nums", overdue ? "text-danger" : "text-muted-foreground")}>{a.due_time.slice(0, 5)}</span>}
         {owner && <Avatar name={owner.full_name} src={owner.avatar_url} className="size-6 text-[10px]" />}
       </li>

@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { ORG_SEARCH_COLUMNS, PERSON_SEARCH_COLUMNS, wordFilters } from "@/lib/contacts/search-util";
 import type { Member } from "@/lib/deals/helpers";
-import type { Activity, Deal, Label, Note, Organization, Person, Pipeline, Stage } from "@/lib/types";
+import type { Activity, CrmEmail, Deal, Label, Note, Organization, Person, Pipeline, Stage } from "@/lib/types";
 import { fetchByIds } from "./pipeline";
 
 export const PAGE_SIZE = 25;
@@ -145,8 +145,11 @@ export async function loadPerson(id: string) {
     `person_id.eq.${id}`,
     (dealIds) => `person_id.eq.${id}${dealIds.length ? `,deal_id.in.(${dealIds.join(",")})` : ""}`,
   );
-  const [labels, lmap] = await Promise.all([allLabels(supabase), labelMap(supabase, "person_labels", "person_id", [id])]);
-  return { userId: user.id, now: Date.now(), person: person as Person, org: org as { id: string; name: string } | null, labels, labelIds: lmap.get(id) ?? [], ...related };
+  const [labels, lmap, emailsRes] = await Promise.all([
+    allLabels(supabase), labelMap(supabase, "person_labels", "person_id", [id]),
+    supabase.from("emails").select("id, user_id, thread_id, direction, from_email, from_name, to_emails, cc_emails, subject, snippet, body_text, sent_at").eq("person_id", id).order("sent_at", { ascending: false }).limit(100),
+  ]);
+  return { userId: user.id, now: Date.now(), person: person as Person, org: org as { id: string; name: string } | null, labels, labelIds: lmap.get(id) ?? [], emails: (emailsRes.data ?? []) as CrmEmail[], ...related };
 }
 
 export async function loadOrg(id: string) {
@@ -164,6 +167,9 @@ export async function loadOrg(id: string) {
       [`organization_id.eq.${id}`, pIds.length ? `person_id.in.(${pIds.join(",")})` : "", dealIds.length ? `deal_id.in.(${dealIds.join(",")})` : ""]
         .filter(Boolean).join(","),
   );
-  const [labels, lmap] = await Promise.all([allLabels(supabase), labelMap(supabase, "organization_labels", "organization_id", [id])]);
-  return { userId: user.id, now: Date.now(), org: org as Organization, persons, labels, labelIds: lmap.get(id) ?? [], ...related };
+  const [labels, lmap, emailsRes] = await Promise.all([
+    allLabels(supabase), labelMap(supabase, "organization_labels", "organization_id", [id]),
+    supabase.from("emails").select("id, user_id, thread_id, direction, from_email, from_name, to_emails, cc_emails, subject, snippet, body_text, sent_at").eq("organization_id", id).order("sent_at", { ascending: false }).limit(100),
+  ]);
+  return { userId: user.id, now: Date.now(), org: org as Organization, persons, labels, labelIds: lmap.get(id) ?? [], emails: (emailsRes.data ?? []) as CrmEmail[], ...related };
 }

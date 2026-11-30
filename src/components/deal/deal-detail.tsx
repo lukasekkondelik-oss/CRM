@@ -18,9 +18,10 @@ import { createClient } from "@/lib/supabase/client";
 import { createLabelQuick, createOrgQuick, createPersonQuick, deleteDeals, updateDeals } from "@/lib/deals/mutations";
 import { daysInStage, isRotting, personName, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
 import { formatCZK, formatDate } from "@/lib/format";
-import type { Activity, Deal, DealHistory, Label, Note, Pipeline, Stage } from "@/lib/types";
+import type { Activity, CrmEmail, Deal, DealHistory, Label, Note, Pipeline, Stage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DELIVERY_LABEL } from "@/lib/deals/delivery";
+import { EmailList } from "@/components/google/email-list";
 import { DealActivity } from "./deal-activity";
 import { DeliveryPanel } from "./delivery-panel";
 
@@ -37,6 +38,7 @@ interface Data {
   activities: Activity[];
   notes: Note[];
   history: DealHistory[];
+  emails: CrmEmail[];
 }
 
 function Row({ icon: Icon, label, children }: { icon: typeof User; label: string; children: React.ReactNode }) {
@@ -285,8 +287,11 @@ export function DealDetail({ data, now, today }: { data: Data; now: number; toda
           </CardContent>
         </Card>
 
-        <DealActivity deal={deal} activities={activities} setActivities={setActivities} notes={notes} setNotes={setNotes}
+        <div className="flex min-w-0 flex-col gap-4">
+          <DealActivity deal={deal} activities={activities} setActivities={setActivities} notes={notes} setNotes={setNotes}
           history={history} members={members} userId={userId} today={today} />
+          <EmailList emails={data.emails} userId={userId} />
+        </div>
       </div>
 
       <LostDialog open={lostOpen} onOpenChange={setLostOpen} dealTitle={deal.title}

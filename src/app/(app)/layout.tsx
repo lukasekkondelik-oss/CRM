@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
+import { GoogleProvider } from "@/components/google/google-context";
 import { createClient } from "@/lib/supabase/server";
 import { todayInPrague } from "@/lib/deals/helpers";
 
@@ -17,10 +18,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Odznak u „Aktivity“: moje nedokončené aktivity dnes a po termínu
   const today = todayInPrague();
-  const [overdueRes, todayRes, deliveryRes] = await Promise.all([
+  const [overdueRes, todayRes, deliveryRes, googleRes] = await Promise.all([
     supabase.from("activities").select("id", { count: "exact", head: true }).eq("done", false).eq("assigned_to", user.id).lt("due_date", today),
     supabase.from("activities").select("id", { count: "exact", head: true }).eq("done", false).eq("assigned_to", user.id).eq("due_date", today),
     supabase.from("deals").select("id", { count: "exact", head: true }).eq("status", "won").in("delivery_status", ["in_progress", "ongoing"]),
+    supabase.from("google_connections").select("google_email").eq("user_id", user.id).maybeSingle(),
   ]);
 
   const workspace = Array.isArray(profile.workspaces) ? profile.workspaces[0] : profile.workspaces;
@@ -37,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       activityBadge={{ today: todayRes.count ?? 0, overdue: overdueRes.count ?? 0 }}
       deliveryCount={deliveryRes.count ?? 0}
     >
-      {children}
+      <GoogleProvider value={{ connected: !!googleRes.data, email: googleRes.data?.google_email ?? null }}>{children}</GoogleProvider>
     </AppShell>
   );
 }

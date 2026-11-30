@@ -19,6 +19,7 @@ import { personName, type OrgLite } from "@/lib/deals/helpers";
 import { formatDate } from "@/lib/format";
 import type { loadPerson } from "@/lib/data/contacts";
 import type { Person } from "@/lib/types";
+import { EmailList } from "@/components/google/email-list";
 import { LabelPicker } from "@/components/labels/label-picker";
 import { ContactFeed } from "./contact-feed";
 import { InlineText, makePatcher, Row } from "./field-row";
@@ -116,6 +117,7 @@ export function PersonDetail({ data, today }: { data: Data; today: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <LinkedDeals deals={data.deals} stages={data.stages} pipelines={data.pipelines} userId={data.userId}
             link={{ person_id: person.id, organization_id: person.organization_id }} />
+          <EmailList emails={data.emails} userId={data.userId} />
           <ContactFeed activities={data.activities} notes={data.notes} deals={data.deals} members={data.members} today={today} target={{ person_id: person.id }} />
         </div>
       </div>

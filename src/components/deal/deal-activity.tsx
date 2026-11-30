@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ActivityDialog } from "@/components/activities/activity-dialog";
-import { Calendar, CheckCircle2, Clock, History, Loader2, Mail, MessageSquare, Phone, Plus, StickyNote, Users, Flag, ListChecks } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, History, Loader2, Mail, MessageSquare, Phone, Plus, StickyNote, Users, Flag, ListChecks, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -124,6 +124,7 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
                       <button type="button" onClick={() => setDialog({ mode: "edit", activity: a })} className="block max-w-full truncate text-left text-sm font-medium hover:text-accent-foreground">{a.subject}</button>
                       <p className="text-xs text-muted-foreground">{ACTIVITY_TYPES[a.type]} · {memberName(a.assigned_to)}</p>
                     </div>
+                    {a.meet_url && <a href={a.meet_url} target="_blank" rel="noopener noreferrer" aria-label="Připojit se na Google Meet" className="flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground hover:underline"><Video className="size-3" /> Meet</a>}
                     <span className={cn("flex items-center gap-1 whitespace-nowrap text-xs", overdue ? "font-medium text-danger" : "text-muted-foreground")}>
                       <Clock className="size-3" /> {a.due_date ? formatDate(a.due_date) : "bez termínu"}{a.due_time ? ` ${a.due_time.slice(0, 5)}` : ""}
                     </span>

@@ -37,6 +37,11 @@ export interface Activity {
   due_date: string | null; due_time: string | null; duration_min: number | null; done: boolean;
   done_at: string | null; deal_id: string | null; person_id: string | null;
   organization_id: string | null; assigned_to: string | null; created_at: string;
+  google_event_id: string | null; meet_url: string | null; attendee_email: string | null;
+}
+export interface CrmEmail {
+  id: string; user_id: string; thread_id: string | null; direction: "in" | "out"; from_email: string; from_name: string | null;
+  to_emails: string[]; cc_emails: string[]; subject: string; snippet: string; body_text: string; sent_at: string;
 }
 export interface Note {
   id: string; workspace_id: string; content: string; deal_id: string | null;
