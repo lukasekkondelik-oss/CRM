@@ -27,7 +27,7 @@ export function SiteHeader({ open }: { open: boolean }) {
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <span className="hidden sm:block"><ThemeToggle /></span>
           <a href={appHref("/login")} className={cn(buttonVariants({ variant: "ghost" }), "h-8 px-2.5 text-[13px] sm:h-9 sm:px-3 sm:text-sm")}>Přihlásit se</a>
-          <a href={open ? appHref("/registrace") : accessMailto} className={cn(buttonVariants(), "h-8 px-3 text-[13px] sm:h-9 sm:px-4 sm:text-sm")}>{open ? "Registrovat" : "Požádat o přístup"}</a>
+          <a href={open ? appHref("/registrace") : accessMailto} className={cn(buttonVariants(), "h-8 px-3 text-[13px] sm:h-9 sm:px-4 sm:text-sm")}>{open ? "Registrovat" : <><span className="sm:hidden">Chci přístup</span><span className="hidden sm:inline">Požádat o přístup</span></>}</a>
         </div>
       </div>
     </header>

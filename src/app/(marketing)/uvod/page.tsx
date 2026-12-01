@@ -91,8 +91,8 @@ export default async function LandingPage() {
           <p className="mx-auto inline-flex items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
             <span className="size-1.5 rounded-full bg-success" /> CRM pro agentury
           </p>
-          <h1 className="mx-auto mt-6 max-w-4xl text-[2.5rem] leading-[1.08] sm:text-6xl">
-            Žádný lead nepropadne <span className="text-accent-foreground">mezi prsty</span>
+          <h1 className="mx-auto mt-6 max-w-4xl text-balance text-[2.5rem] leading-[1.08] sm:text-6xl">
+            Žádný lead nepropadne mezi prsty
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground sm:text-lg">
             nexdeals vede obchod od prvního kontaktu: hlídá další krok u každého leadu, ukládá výsledky hovorů a propojuje e-maily i online schůzky. Po výhře pokračuje dodáním a opakovanými službami. Všechno na jednom místě.
