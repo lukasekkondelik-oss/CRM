@@ -69,3 +69,30 @@ test("OpenAPI: kompletní dokument se schématy těl a parametry dotazů", () =>
   // každá operace má oprávnění v popisu a bearer zabezpečení
   for (const ops of Object.values(doc.paths)) for (const op of Object.values(ops)) assert.ok(op.security && /read|write/.test(op.description));
 });
+
+import { appHref, hostAction, marketingHostsFor, marketingOrigin } from "../../src/lib/host.ts";
+test("rozdělení domén: úvodní stránka na hlavní doméně, aplikace na app.", () => {
+  const APP = "https://app.nexdeals.online";
+  assert.deepEqual(marketingHostsFor(APP), ["nexdeals.online", "www.nexdeals.online"]);
+  assert.deepEqual(marketingHostsFor("https://crm.vercel.app"), []);
+  assert.deepEqual(marketingHostsFor(undefined), []);
+  assert.equal(marketingOrigin(APP), "https://nexdeals.online");
+  // bez nastavení se nic nemění (žádné zamknutí aplikace)
+  assert.deepEqual(hostAction("nexdeals.online", "/dashboard", "", undefined), { type: "next" });
+  assert.deepEqual(hostAction("nexdeals.online", "/", "", "https://crm.vercel.app"), { type: "next" });
+  // hlavní doména
+  assert.deepEqual(hostAction("nexdeals.online", "/", "", APP), { type: "rewrite", to: "/uvod" });
+  assert.deepEqual(hostAction("WWW.nexdeals.online", "/", "", APP), { type: "rewrite", to: "/uvod" });
+  assert.deepEqual(hostAction("nexdeals.online", "/podminky", "", APP), { type: "next" });
+  assert.deepEqual(hostAction("nexdeals.online", "/dashboard", "?a=1", APP), { type: "redirect", to: "https://app.nexdeals.online/dashboard?a=1" });
+  assert.deepEqual(hostAction("nexdeals.online", "/login", "?next=%2Fpipeline", APP), { type: "redirect", to: "https://app.nexdeals.online/login?next=%2Fpipeline" });
+  // konektory a potvrzovací odkazy zůstávají na obou doménách
+  for (const p of ["/api/mcp", "/api/v1/deals", "/.well-known/oauth-protected-resource", "/oauth/token", "/auth/callback"]) assert.deepEqual(hostAction("nexdeals.online", p, "", APP), { type: "next" }, p);
+  // aplikace a cizí domény (preview, localhost) se nemění
+  assert.deepEqual(hostAction("app.nexdeals.online", "/", "", APP), { type: "next" });
+  assert.deepEqual(hostAction("crm-eta.vercel.app", "/dashboard", "", APP), { type: "next" });
+  assert.deepEqual(hostAction("localhost:3000", "/", "", APP), { type: "next" });
+  assert.equal(appHref("/registrace", APP), "https://app.nexdeals.online/registrace");
+  assert.equal(appHref("/login", ""), "/login");
+  assert.equal(appHref("/login", undefined), "/login");
+});

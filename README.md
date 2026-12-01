@@ -125,3 +125,16 @@ Nastavení → **Google** (migrace `20261125000000_google_integration.sql`, test
   a každých 5 minut, noční běh zajišťuje Vercel Cron (`vercel.json`).
 - **Online call:** u aktivity typu Schůzka přepínač „Online call (Google Meet) a pozvánka“ → událost v primárním kalendáři s Meetem, pozvánku rozešle Google (`sendUpdates=all`).
   Změna termínu událost aktualizuje, smazání aktivity ji zruší. Vyžaduje datum a čas.
+
+## Úvodní stránka a domény
+
+Úvodní stránka je v `src/app/(marketing)/uvod` (+ `ochrana-udaju`, `podminky`), obrázky v `public/landing`, sdílecí obrázek `public/og.png`.
+Je dostupná vždy na `/uvod`. Rozdělení domén se zapíná proměnnou **`NEXT_PUBLIC_APP_URL`** (např. `https://app.nexdeals.online`, na Vercelu i pro Preview/Production a nový deploy):
+
+- `nexdeals.online` / `www.` → na `/` úvodní stránka, právní stránky, `robots.txt`, `sitemap.xml`; ostatní cesty (login, aplikace) přesměruje na `app.`
+- `/api`, `/oauth`, `/.well-known`, `/auth` zůstávají funkční na obou doménách (API klíče, MCP/OAuth konektory, potvrzovací odkazy)
+- `app.nexdeals.online` → aplikace beze změny; ostatní domény (preview, localhost) se nemění
+- Bez `NEXT_PUBLIC_APP_URL` se nic nepřesměrovává, takže se nelze zamknout z aplikace.
+
+Postup: Vercel → Domains přidat `app.nexdeals.online` → nastavit `NEXT_PUBLIC_APP_URL` → Redeploy → Supabase Auth: Site URL a Redirect URLs na `app.` (viz níže) a v Google Cloud přidat redirect URI `https://app.nexdeals.online/api/google/callback`.
+Pravidla jsou otestovaná v `tests/unit/api.test.ts` (`hostAction`).

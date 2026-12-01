@@ -1,7 +1,13 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { hostAction } from "@/lib/host";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  // nexdeals.online = úvodní stránka, app.nexdeals.online = aplikace (jen když je nastavené NEXT_PUBLIC_APP_URL)
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+  const a = hostAction(host, request.nextUrl.pathname, request.nextUrl.search, process.env.NEXT_PUBLIC_APP_URL);
+  if (a.type === "rewrite") return NextResponse.rewrite(new URL(a.to, request.url));
+  if (a.type === "redirect") return NextResponse.redirect(a.to, 307);
   return updateSession(request);
 }
 
