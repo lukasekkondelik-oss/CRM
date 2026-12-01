@@ -76,7 +76,7 @@ function Form({ members, currentUserId, defaultOrg, goToDetail = true, onClose }
         <div className="flex flex-col gap-1.5"><Label htmlFor="p-ph">Telefon</Label><Input id="p-ph" type="tel" value={f.phone} onChange={set("phone")} placeholder="+420 777 123 456" /></div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5"><Label htmlFor="p-pos">Pozice</Label><Input id="p-pos" value={f.position} onChange={set("position")} placeholder="Finanční poradce" /></div>
+        <div className="flex flex-col gap-1.5"><Label htmlFor="p-pos">Pozice</Label><Input id="p-pos" value={f.position} onChange={set("position")} placeholder="Marketing manažer" /></div>
         <div className="flex flex-col gap-1.5">
           <Label>Firma</Label>
           <Combobox

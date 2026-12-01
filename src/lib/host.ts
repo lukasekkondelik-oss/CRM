@@ -27,9 +27,19 @@ export function marketingOrigin(appUrl: string | null | undefined, fallback = "h
   return apex ? `https://${apex}` : fallback;
 }
 
-export function hostAction(host: string, path: string, search: string, appUrl: string | null | undefined): HostAction {
+/** Hlavní domény, kde se úvodní stránka ukáže i bez samostatné domény aplikace. */
+export const DEFAULT_MARKETING_HOSTS = ["nexdeals.online", "www.nexdeals.online"];
+
+/**
+ * `hasSession` = v cookies je přihlášení. Bez nastavené domény aplikace (NEXT_PUBLIC_APP_URL) se na hlavní doméně na `/`
+ * ukáže úvodní stránka jen nepřihlášeným; přihlášení jdou rovnou do aplikace a nic se nepřesměrovává.
+ */
+export function hostAction(host: string, path: string, search: string, appUrl: string | null | undefined, hasSession = false): HostAction {
   const marketing = marketingHostsFor(appUrl);
-  if (!appUrl || !marketing.length) return { type: "next" };
+  if (!appUrl || !marketing.length) {
+    const h = host.split(":")[0].toLowerCase();
+    return path === "/" && !hasSession && DEFAULT_MARKETING_HOSTS.includes(h) ? { type: "rewrite", to: "/uvod" } : { type: "next" };
+  }
   if (!marketing.includes(host.split(":")[0].toLowerCase())) return { type: "next" };
   if (path === "/") return { type: "rewrite", to: "/uvod" };
   if (inPrefix(path, MARKETING_PATHS) || inPrefix(path, SHARED_PREFIXES)) return { type: "next" };

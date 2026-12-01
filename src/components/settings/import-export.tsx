@@ -17,7 +17,7 @@ interface Props { members: ImportMember[]; userId: string; pipelines: Pipeline[]
 
 const MAX_ROWS = 5000;
 const SAMPLE: Record<EntityKind, string[][]> = {
-  persons: [["Jméno", "Příjmení", "E-mail", "Telefon", "Pozice", "Firma"], ["Jan", "Novák", "jan@alfa.cz", "+420 777 123 456", "Finanční poradce", "Alfa Finance s.r.o."]],
+  persons: [["Jméno", "Příjmení", "E-mail", "Telefon", "Pozice", "Firma"], ["Jan", "Novák", "jan@alfa.cz", "+420 777 123 456", "Marketing manažer", "Alfa Finance s.r.o."]],
   orgs: [["Název", "IČO", "Web", "Adresa"], ["Alfa Finance s.r.o.", "12345678", "alfa.cz", "Ulice 1, Praha"]],
   deals: [["Název", "Hodnota", "Fáze", "Firma", "Osoba", "Uzavření"], ["Automatizace reportingu", "120 000", "Lead", "Alfa Finance s.r.o.", "Jan Novák", "31. 12. 2026"]],
 };

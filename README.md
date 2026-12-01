@@ -134,7 +134,7 @@ Je dostupná vždy na `/uvod`. Rozdělení domén se zapíná proměnnou **`NEXT
 - `nexdeals.online` / `www.` → na `/` úvodní stránka, právní stránky, `robots.txt`, `sitemap.xml`; ostatní cesty (login, aplikace) přesměruje na `app.`
 - `/api`, `/oauth`, `/.well-known`, `/auth` zůstávají funkční na obou doménách (API klíče, MCP/OAuth konektory, potvrzovací odkazy)
 - `app.nexdeals.online` → aplikace beze změny; ostatní domény (preview, localhost) se nemění
-- Bez `NEXT_PUBLIC_APP_URL` se nic nepřesměrovává, takže se nelze zamknout z aplikace.
+- Bez `NEXT_PUBLIC_APP_URL` se nic nepřesměrovává, takže se nelze zamknout z aplikace. Na `nexdeals.online` / `www.` se přesto na `/` ukáže úvodní stránka **nepřihlášeným** návštěvníkům (přihlášení jdou rovnou do aplikace); login a registrace zůstávají na stejné doméně.
 
 Postup: Vercel → Domains přidat `app.nexdeals.online` → nastavit `NEXT_PUBLIC_APP_URL` → Redeploy → Supabase Auth: Site URL a Redirect URLs na `app.` (viz níže) a v Google Cloud přidat redirect URI `https://app.nexdeals.online/api/google/callback`.
 Pravidla jsou otestovaná v `tests/unit/api.test.ts` (`hostAction`).

@@ -77,9 +77,15 @@ test("rozdělení domén: úvodní stránka na hlavní doméně, aplikace na app
   assert.deepEqual(marketingHostsFor("https://crm.vercel.app"), []);
   assert.deepEqual(marketingHostsFor(undefined), []);
   assert.equal(marketingOrigin(APP), "https://nexdeals.online");
-  // bez nastavení se nic nemění (žádné zamknutí aplikace)
+  // bez nastavené domény aplikace: úvodní stránka jen nepřihlášeným na hlavní doméně, nic se nepřesměrovává (žádné zamknutí aplikace)
   assert.deepEqual(hostAction("nexdeals.online", "/dashboard", "", undefined), { type: "next" });
-  assert.deepEqual(hostAction("nexdeals.online", "/", "", "https://crm.vercel.app"), { type: "next" });
+  assert.deepEqual(hostAction("nexdeals.online", "/", "", undefined), { type: "rewrite", to: "/uvod" });
+  assert.deepEqual(hostAction("www.nexdeals.online", "/", "", undefined), { type: "rewrite", to: "/uvod" });
+  assert.deepEqual(hostAction("nexdeals.online", "/", "", undefined, true), { type: "next" }, "přihlášený jde do aplikace");
+  assert.deepEqual(hostAction("nexdeals.online", "/login", "", undefined), { type: "next" });
+  assert.deepEqual(hostAction("localhost:3000", "/", "", undefined), { type: "next" });
+  assert.deepEqual(hostAction("crm-eta.vercel.app", "/", "", undefined), { type: "next" });
+  assert.deepEqual(hostAction("nexdeals.online", "/", "", "https://crm.vercel.app"), { type: "rewrite", to: "/uvod" });
   // hlavní doména
   assert.deepEqual(hostAction("nexdeals.online", "/", "", APP), { type: "rewrite", to: "/uvod" });
   assert.deepEqual(hostAction("WWW.nexdeals.online", "/", "", APP), { type: "rewrite", to: "/uvod" });
