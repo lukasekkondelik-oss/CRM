@@ -119,7 +119,7 @@ export function OrgDetail({ data, today }: { data: Data; today: string }) {
           </Card>
           <LinkedDeals deals={data.deals} stages={data.stages} pipelines={data.pipelines} userId={data.userId} link={{ organization_id: org.id }} />
           <EmailList emails={data.emails} userId={data.userId} />
-          <ContactFeed activities={data.activities} notes={data.notes} deals={data.deals} members={data.members} today={today} target={{ organization_id: org.id }} />
+          <ContactFeed activities={data.activities} notes={data.notes} deals={data.deals} members={data.members} today={today} target={{ organization_id: org.id }} persons={data.persons.map((p) => ({ id: p.id, name: personName(p) }))} />
         </div>
       </div>
 

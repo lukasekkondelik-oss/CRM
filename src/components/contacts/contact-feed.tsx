@@ -22,15 +22,18 @@ interface Props {
   deals: Deal[];
   members: Member[];
   today: string;
+  /** osoby firmy: u položek ukážeme, ke komu se vztahují (jen v detailu firmy) */
+  persons?: { id: string; name: string }[];
   /** ke komu se nová poznámka váže */
   target: { person_id?: string; organization_id?: string };
 }
 
-export function ContactFeed({ activities, notes: initialNotes, deals, members, today, target }: Props) {
+export function ContactFeed({ activities, notes: initialNotes, deals, members, today, target, persons = [] }: Props) {
   const [notes, setNotes] = useState(initialNotes);
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
   const dealTitle = new Map(deals.map((d) => [d.id, d.title]));
+  const personName = new Map(persons.map((p) => [p.id, p.name]));
   const who = (id: string | null) => (id ? members.find((m) => m.id === id)?.full_name ?? "Neznámý" : "API");
 
   async function addNote(e: React.FormEvent) {
@@ -56,6 +59,8 @@ export function ContactFeed({ activities, notes: initialNotes, deals, members, t
     return items.sort((x, y) => y.at.localeCompare(x.at));
   }, [activities, notes]);
 
+  const personLink = (id: string | null) =>
+    id && personName.has(id) ? <> · <Link href={`/osoby/${id}`} className="text-accent-foreground hover:underline">{personName.get(id)}</Link></> : null;
   const dealLink = (id: string | null) =>
     id && dealTitle.has(id) ? <> · <Link href={`/dealy/${id}`} className="text-accent-foreground hover:underline">{dealTitle.get(id)}</Link></> : null;
 
@@ -74,7 +79,7 @@ export function ContactFeed({ activities, notes: initialNotes, deals, members, t
                     <Icon className={cn("size-4 shrink-0", overdue ? "text-danger" : "text-muted-foreground")} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{a.subject}</p>
-                      <p className="text-xs text-muted-foreground">{ACTIVITY_TYPES[a.type]} · {who(a.assigned_to)}{dealLink(a.deal_id)}</p>
+                      <p className="text-xs text-muted-foreground">{ACTIVITY_TYPES[a.type]} · {who(a.assigned_to)}{personLink(a.person_id)}{dealLink(a.deal_id)}</p>
                     </div>
                     <span className={cn("whitespace-nowrap text-xs", overdue ? "font-medium text-danger" : "text-muted-foreground")}>{a.due_date ? formatDate(a.due_date) : "bez termínu"}</span>
                   </li>
@@ -98,8 +103,8 @@ export function ContactFeed({ activities, notes: initialNotes, deals, members, t
                 <li key={id} className="flex items-start gap-3 text-sm">
                   {a ? (() => { const Icon = ICON[a.type]; return <Icon className="mt-0.5 size-4 shrink-0 text-success" />; })() : <StickyNote className="mt-0.5 size-4 shrink-0 text-warning" />}
                   <div className="min-w-0 flex-1">
-                    {a ? <p>Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]}){dealLink(a.deal_id)}</span>{a.result && <span className="mt-0.5 block whitespace-pre-wrap break-words text-muted-foreground">Výsledek: {a.result}</span>}</p>
-                       : <p><span className="whitespace-pre-wrap break-words">{n!.content}</span> <span className="text-xs text-muted-foreground">· {who(n!.author_id)}{dealLink(n!.deal_id)}</span></p>}
+                    {a ? <p>Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]}){personLink(a.person_id)}{dealLink(a.deal_id)}</span>{a.result && <span className="mt-0.5 block whitespace-pre-wrap break-words text-muted-foreground">Výsledek: {a.result}</span>}</p>
+                       : <p><span className="whitespace-pre-wrap break-words">{n!.content}</span> <span className="text-xs text-muted-foreground">· {who(n!.author_id)}{personLink(n!.person_id)}{dealLink(n!.deal_id)}</span></p>}
                   </div>
                   <time className="whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(at)}</time>
                 </li>
