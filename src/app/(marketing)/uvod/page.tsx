@@ -5,6 +5,8 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { appHref } from "@/lib/host";
+import { getRegistrationOpen } from "@/lib/registration";
+import { accessMailto, CONTACT_EMAIL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -24,15 +26,19 @@ const FEATURES = [
   { icon: Bot, title: "Automatizace: Claude a n8n", text: "REST API a konektor pro claude.ai. S CRM můžete mluvit a navázat n8n workflow na každý krok obchodu." },
 ];
 
-const STEPS = [
-  { icon: UserPlus, title: "Zaregistrujete se", text: "Vytvoříte účet a hned máte vlastní prázdné CRM s pipeline. Bez instalace a bez platební karty." },
+const steps = (open: boolean) => [
+  open
+    ? { icon: UserPlus, title: "Zaregistrujete se", text: "Vytvoříte účet a hned máte vlastní prázdné CRM s pipeline. Bez instalace." }
+    : { icon: UserPlus, title: "Dostanete pozvánku", text: "Napíšete mi a domluvíme přístup. Účet s vlastním CRM a pipeline pak vytvoříte za minutu." },
   { icon: FileSpreadsheet, title: "Naimportujete leady", text: "Nahrajete tabulku z CSV, nebo začnete prvním dealem. Firmy a osoby se propojí samy." },
   { icon: Workflow, title: "Plánujete a CRM hlídá zbytek", text: "U každého leadu máte další krok. Po hovoru zapíšete výsledek, po výhře pokračujete dodáním." },
 ];
 
-const FAQ = [
+const faq = (open: boolean) => [
   { q: "Je nexdeals jen pro agentury?", a: "Je ladíme na agentury, které prodávají služby: marketingové, webové, automatizační nebo AI. Použije ho ale i freelancer nebo malý tým, který potřebuje hlídat leady, schůzky a navazující kroky." },
-  { q: "Potřebuji platební kartu?", a: "Ne. Registrace je zdarma a nic se nestrhává automaticky. Pokud se podmínky budou měnit, dáme vám vědět předem." },
+  open
+    ? { q: "Jak se dostanu do aplikace?", a: "Stačí si vytvořit účet. nexdeals je v testovacím provozu, o podmínkách a případných cenách vás budeme informovat předem." }
+    : { q: "Jak se dostanu do aplikace?", a: `nexdeals je zatím v uzavřeném early accessu a registrace funguje jen na pozvánku. Napište mi na ${CONTACT_EMAIL} a domluvíme přístup.` },
   { q: "Jak funguje práce s retainery a dodáním?", a: "Jakmile deal označíte jako vyhraný, zůstane aktivní. Nastavíte, jestli se na něm pracuje, nebo jestli běží jako předplatné s datem konce, a plánujete k němu další úkoly. Až je hotovo, odkliknete „dodáno“." },
   { q: "Jak funguje propojení e-mailu?", a: "Propojíte svůj Google účet (Gmail). Do CRM se ukládají jen zprávy, kde je v hlavičce některá osoba, kterou v CRM máte. Ostatní pošta se do nexdeals nedostane. Propojení můžete kdykoli odpojit." },
   { q: "Kde jsou moje data a vidí je ostatní uživatelé?", a: "Každý účet má vlastní oddělený prostor. Izolace je vynucená přímo v databázi, takže jeden účet nikdy nevidí data jiného. Přístupové tokeny k Googlu ukládáme šifrovaně." },
@@ -67,7 +73,9 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const open = await getRegistrationOpen();
+  const cta = open ? { href: appHref("/registrace"), label: "Vytvořit účet" } : { href: accessMailto, label: "Požádat o přístup" };
   const jsonLd = {
     "@context": "https://schema.org", "@type": "SoftwareApplication", name: "nexdeals", applicationCategory: "BusinessApplication", operatingSystem: "Web",
     description: "CRM pro agentury: pipeline, další kroky, výsledky hovorů, e-maily a Google Meet. Od leadu po dodání a retainery.", inLanguage: "cs",
@@ -90,10 +98,10 @@ export default function LandingPage() {
             nexdeals vede obchod od prvního kontaktu: hlídá další krok u každého leadu, ukládá výsledky hovorů a propojuje e-maily i online schůzky. Po výhře pokračuje dodáním a opakovanými službami. Všechno na jednom místě.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <a href={appHref("/registrace")} className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto")}>Začít zdarma <ArrowRight /></a>
+            <a href={cta.href} className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto")}>{cta.label} <ArrowRight /></a>
             <a href={appHref("/login")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full sm:w-auto")}>Přihlásit se</a>
           </div>
-          <p className="mt-4 text-xs text-subtle">Registrace za minutu · bez platební karty</p>
+          <p className="mt-4 text-xs text-subtle">{open ? "Registrace za minutu" : <>Uzavřený early access · registrace jen na pozvánku · <a href={accessMailto} className="underline hover:text-foreground">{CONTACT_EMAIL}</a></>}</p>
 
           <Frame className="mx-auto mt-14 max-w-5xl text-left">
             <Image src="/landing/pipeline.webp" alt="Pipeline v nexdeals: leady a dealy ve fázích od nového leadu po vyjednávání" width={1500} height={542} priority sizes="(min-width: 1024px) 1024px, 100vw" className="h-auto w-full" />
@@ -199,10 +207,10 @@ export default function LandingPage() {
       <section id="jak-to-funguje" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-2xl text-center">
           <Eyebrow>Jak to funguje</Eyebrow>
-          <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Od registrace k prvnímu dealu za pár minut</h2>
+          <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Od přístupu k prvnímu dealu za pár minut</h2>
         </div>
         <ol className="mt-14 grid gap-6 md:grid-cols-3">
-          {STEPS.map(({ icon: Icon, title, text }, i) => (
+          {steps(open).map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="relative rounded-xl border bg-card p-6">
               <span className="font-display text-sm font-semibold text-subtle tabular-nums">0{i + 1}</span>
               <span className="mt-3 flex size-10 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Icon className="size-5" /></span>
@@ -217,19 +225,23 @@ export default function LandingPage() {
       <section id="ceny" className="scroll-mt-20 border-y bg-surface-1">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-2xl text-center">
-            <Eyebrow>Ceny</Eyebrow>
-            <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Teď zdarma, bez karty</h2>
-            <p className="mt-4 text-muted-foreground">nexdeals je v testovacím provozu. Vyzkoušíte všechny funkce a o případných změnách podmínek vás budeme informovat předem.</p>
+            <Eyebrow>Přístup</Eyebrow>
+            <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Early access</h2>
+            <p className="mt-4 text-muted-foreground">
+              {open
+                ? "nexdeals je v testovacím provozu. O podmínkách a případných cenách vás budeme informovat předem."
+                : <>nexdeals je v uzavřeném testovacím provozu a přístup dostávají zatím jen pozvaní uživatelé. Pokud se chcete zapojit, napište mi na <a href={accessMailto} className="font-medium text-accent-foreground hover:underline">{CONTACT_EMAIL}</a>.</>}
+            </p>
           </div>
           <div className="mx-auto mt-12 max-w-md rounded-2xl border bg-card p-8 shadow-card">
             <p className="text-sm font-medium text-accent-foreground">Early access</p>
-            <p className="mt-2 flex items-baseline gap-2"><span className="font-display text-5xl font-semibold tabular-nums">0 Kč</span><span className="text-sm text-muted-foreground">po dobu testování</span></p>
+            <p className="mt-2 flex items-baseline gap-2"><span className="font-display text-4xl font-semibold">{open ? "Testovací provoz" : "Na pozvánku"}</span></p>
             <ul className="mt-6 space-y-3 text-sm">
               {["Pipeline, dealy, osoby a firmy", "Aktivity, výsledky hovorů a měření", "Dodání a retainery po výhře", "Gmail a Google Kalendář s Meetem", "Tým a pozvánky, import a export CSV", "REST API a konektor pro Claude"].map((t) => (
                 <li key={t} className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={3} />{t}</li>
               ))}
             </ul>
-            <a href={appHref("/registrace")} className={cn(buttonVariants({ size: "lg" }), "mt-8 w-full")}>Vytvořit účet zdarma</a>
+            <a href={cta.href} className={cn(buttonVariants({ size: "lg" }), "mt-8 w-full")}>{cta.label}</a>
           </div>
         </div>
       </section>
@@ -241,7 +253,7 @@ export default function LandingPage() {
           <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Co se lidé ptají</h2>
         </div>
         <div className="mt-12 divide-y rounded-xl border bg-card">
-          {FAQ.map((f) => (
+          {faq(open).map((f) => (
             <details key={f.q} className="group px-5 py-4 open:bg-surface-1">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
                 {f.q}
@@ -258,9 +270,9 @@ export default function LandingPage() {
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(50% 80% at 50% 100%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%)" }} />
         <div className="relative mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 sm:py-24">
           <h2 className="font-display text-3xl font-semibold sm:text-4xl">Zkuste to s dalším leadem</h2>
-          <p className="mt-4 text-muted-foreground">Účet vytvoříte za minutu. První kroky u vašich leadů mohou být naplánované ještě dnes.</p>
+          <p className="mt-4 text-muted-foreground">{open ? "Účet vytvoříte za minutu. První kroky u vašich leadů mohou být naplánované ještě dnes." : "Early access je zatím jen na pozvánku. Napište mi a domluvíme přístup."}</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <a href={appHref("/registrace")} className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto")}>Začít zdarma <ArrowRight /></a>
+            <a href={cta.href} className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto")}>{cta.label} <ArrowRight /></a>
             <a href={appHref("/login")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full sm:w-auto")}>Přihlásit se</a>
           </div>
         </div>

@@ -138,3 +138,21 @@ Je dostupná vždy na `/uvod`. Rozdělení domén se zapíná proměnnou **`NEXT
 
 Postup: Vercel → Domains přidat `app.nexdeals.online` → nastavit `NEXT_PUBLIC_APP_URL` → Redeploy → Supabase Auth: Site URL a Redirect URLs na `app.` (viz níže) a v Google Cloud přidat redirect URI `https://app.nexdeals.online/api/google/callback`.
 Pravidla jsou otestovaná v `tests/unit/api.test.ts` (`hostAction`).
+
+## Uzavřená registrace (early access)
+
+Nový účet (vlastní workspace) vznikne jen když: je zapnuté `registration_open`, e-mail je v `signup_allowlist`, nebo jde o pozvánku do existujícího workspace (ta funguje vždy).
+Kontrola je v databázi (`handle_new_user`, `ensure_workspace`), takže ji nejde obejít přímým voláním Supabase Auth. Migrace `20261126000000_closed_registration.sql`, test `supabase/tests/closed_registration_test.sql`.
+Úvodní stránka i registrace se podle `registration_open()` přizpůsobí (zavřeno: „Požádat o přístup“ + e-mail ze `src/lib/site.ts`; otevřeno: „Vytvořit účet“). Stav se cachuje 60 s.
+
+V Supabase → SQL Editor:
+```sql
+-- povolit konkrétní e-mail (nový klient s vlastním účtem)
+insert into signup_allowlist (email, note) values ('klient@firma.cz', 'pilot');
+-- oficiální spuštění: otevřít registraci pro všechny (a zpět zavřít)
+update app_settings set value = 'true'::jsonb where key = 'registration_open';
+update app_settings set value = 'false'::jsonb where key = 'registration_open';
+-- kdo je povolený a kdo se už zaregistroval
+select email, note, used_at from signup_allowlist order by created_at desc;
+```
+Kolegové do existujícího účtu se zvou v Nastavení → Workspace a tým (pozvánka e-mailem).

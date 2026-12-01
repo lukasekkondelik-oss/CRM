@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AuthForm, type Field } from "../auth-form";
 import { register } from "../actions";
 import { sanitizeNext } from "@/lib/oauth/pure";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Registrace" };
 
@@ -22,6 +23,8 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     invitation = Array.isArray(data) && data[0] ? data[0] : null;
   }
   const invalidInvite = !!invite && !invitation;
+  const { data: openData } = await (await createClient()).rpc("registration_open");
+  const closed = openData !== true && !invitation;
 
   const fields: Field[] = invitation
     ? [
@@ -45,6 +48,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        {closed && !invalidInvite && (
+          <p role="note" className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning">
+            Registrace je zatím jen na pozvánku. Pokud jsi pozvaný, použij odkaz z pozvánky. Jinak napiš na <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium underline">{CONTACT_EMAIL}</a>.
+          </p>
+        )}
         {invalidInvite && (
           <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
             Pozvánka je neplatná, už byla použita nebo vypršela. Požádej admina o novou, nebo si <Link href="/registrace" className="font-medium underline">vytvoř vlastní workspace</Link>.

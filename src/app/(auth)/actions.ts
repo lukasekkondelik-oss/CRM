@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeNext } from "@/lib/oauth/pure";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export type AuthState = { error?: string; message?: string } | undefined;
 
@@ -74,7 +75,13 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
       emailRedirectTo: `${proto}://${host}/auth/callback`,
     },
   });
-  if (error) return { error: inviteToken && /database error/i.test(error.message) ? "Pozvánku se nepodařilo použít (vypršela nebo je pro jiný e-mail)." : translate(error) };
+  if (error) {
+    if (/database error/i.test(error.message)) {
+      // trigger v databázi odmítl registraci (zavřená registrace nebo neplatná pozvánka)
+      return { error: inviteToken ? "Pozvánku se nepodařilo použít (vypršela nebo je pro jiný e-mail)." : `Registrace je zatím jen na pozvánku. Napiš na ${CONTACT_EMAIL}.` };
+    }
+    return { error: translate(error) };
+  }
 
   // Supabase u již existujícího e-mailu vrací uživatele bez identit (kvůli ochraně soukromí).
   if (data.user && data.user.identities?.length === 0) {
