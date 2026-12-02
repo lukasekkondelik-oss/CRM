@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, FileText, Globe, MapPin, Tag, Trash2, UserCog, Hash, Users } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, Globe, MapPin, Tag, Trash2, UserCog, Hash, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { createClient } from "@/lib/supabase/client";
 import { telHref, webHref } from "@/lib/contacts/search-util";
 import { personName } from "@/lib/deals/helpers";
+import { normalizeUrl, urlHost } from "@/lib/deals/notion";
 import { formatDate } from "@/lib/format";
 import type { loadOrg } from "@/lib/data/contacts";
 import type { Organization } from "@/lib/types";
@@ -73,6 +74,11 @@ export function OrgDetail({ data, today }: { data: Data; today: string }) {
             </Row>
             <Row icon={MapPin} label="Adresa">
               <InlineText label="Adresa" value={org.address} placeholder="Přidat adresu" onSave={(v) => patch({ address: v })} />
+            </Row>
+            <Row icon={FileText} label="Notion">
+              <InlineText label="Stránka v Notionu" type="url" value={org.notion_url} placeholder="Přidat odkaz" validate={(v) => !!normalizeUrl(v)}
+                onSave={(v) => patch({ notion_url: v ? normalizeUrl(v) : null })}
+                action={org.notion_url && <a href={org.notion_url} target="_blank" rel="noopener noreferrer" aria-label={`Otevřít stránku (${urlHost(org.notion_url)})`} title={urlHost(org.notion_url)} className={linkBtn}><ExternalLink className="size-3.5" /></a>} />
             </Row>
             <Row icon={Tag} label="Štítky">
               <LabelPicker target={{ table: "organization_labels", fk: "organization_id" }} entityId={org.id} labels={data.labels} selected={data.labelIds} />

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, Download } from "lucide-react";
+import { Building2, Download, FileText } from "lucide-react";
 import { webHref } from "@/lib/contacts/search-util";
+import { urlHost } from "@/lib/deals/notion";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export default async function OrgsPage({ searchParams }: { searchParams: Promise
                     const owner = r.owner_id ? memberMap.get(r.owner_id) : undefined;
                     return (
                       <tr key={r.id} className="hover:bg-muted/40">
-                        <td className="px-3 py-2.5"><Link href={`/firmy/${r.id}`} className="font-medium hover:text-accent-foreground hover:underline">{r.name}</Link><LabelChips labels={labels} ids={r.labelIds} /></td>
+                        <td className="px-3 py-2.5"><Link href={`/firmy/${r.id}`} className="font-medium hover:text-accent-foreground hover:underline">{r.name}</Link>{r.notion_url && <a href={r.notion_url} target="_blank" rel="noopener noreferrer" aria-label={`Otevřít stránku (${urlHost(r.notion_url)})`} title={urlHost(r.notion_url)} className="ml-1.5 inline-flex align-middle text-muted-foreground hover:text-accent-foreground"><FileText className="size-3.5" /></a>}<LabelChips labels={labels} ids={r.labelIds} /></td>
                         <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{r.ico ?? "—"}</td>
                         <td className="px-3 py-2.5">{r.web ? <a href={webHref(r.web)} target="_blank" rel="noopener noreferrer" className="text-accent-foreground hover:underline">{r.web}</a> : "—"}</td>
                         <td className="px-3 py-2.5 text-muted-foreground">{r.personCount}</td>

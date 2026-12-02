@@ -5,7 +5,7 @@ const uuid = () => crypto.randomUUID(); const iso = (d = 0) => new Date(Date.now
 const W1 = uuid(), W2 = uuid(), U1 = uuid(), U1b = uuid(), U2 = uuid();
 const P1 = uuid(), P2 = uuid(), S1 = uuid(), S2 = uuid(), S3 = uuid(), S4 = uuid();
 const keys = {}; const rows = [];
-for (const [name, o] of Object.entries({ full: { user: U1, ws: W1, scopes: ['read', 'write'] }, ro: { user: U1, ws: W1, scopes: ['read'] }, revoked: { user: U1, ws: W1, scopes: ['read', 'write'], revoked_at: iso(-1) }, expired: { user: U1, ws: W1, scopes: ['read', 'write'], expires_at: iso(-1) }, outsider: { user: U2, ws: W1, scopes: ['read', 'write'] }, other: { user: U2, ws: W2, scopes: ['read', 'write'] }, rate: { user: U1, ws: W1, scopes: ['read'] } })) {
+for (const [name, o] of Object.entries({ full: { user: U1, ws: W1, scopes: ['read', 'write'] }, mcp: { user: U1, ws: W1, scopes: ['read', 'write'] }, ro: { user: U1, ws: W1, scopes: ['read'] }, revoked: { user: U1, ws: W1, scopes: ['read', 'write'], revoked_at: iso(-1) }, expired: { user: U1, ws: W1, scopes: ['read', 'write'], expires_at: iso(-1) }, outsider: { user: U2, ws: W1, scopes: ['read', 'write'] }, other: { user: U2, ws: W2, scopes: ['read', 'write'] }, rate: { user: U1, ws: W1, scopes: ['read'] } })) {
   const k = generateApiKey(); keys[name] = k;
   rows.push({ id: uuid(), workspace_id: o.ws, user_id: o.user, name, key_prefix: keyDisplayPrefix(k), key_hash: await sha256Hex(k), scopes: o.scopes, created_at: iso(-3), last_used_at: null, expires_at: o.expires_at ?? null, revoked_at: o.revoked_at ?? null });
 }
@@ -125,6 +125,12 @@ try {
   r = await api('PATCH', `/persons/${per.id}`, F, { phone: '+420 777 111 222', position: '', web: 'jannovak.cz' }); ok(r.s === 200 && r.j.data.phone === '+420 777 111 222' && r.j.data.position === null && r.j.data.web === 'jannovak.cz', 'PATCH osoby (prázdný řetězec → null, web)');
   r = await api('GET', `/persons/${per.id}`, F); ok(r.s === 200 && Array.isArray(r.j.data.deals) && Array.isArray(r.j.data.notes), 'detail osoby');
   r = await api('POST', '/organizations', F, { name: 'Gama s.r.o.', ico: '123 456 78', web: 'gama.cz' }); ok(r.s === 201 && r.j.data.ico === '12345678', 'POST /organizations (IČO normalizované)'); const org = r.j.data;
+  r = await api('PATCH', `/persons/${per.id}`, F, { notion_url: 'https://www.notion.so/Eva-Cerna' }); ok(r.s === 200 && r.j.data.notion_url === 'https://www.notion.so/Eva-Cerna', 'odkaz na Notion u osoby');
+  r = await api('PATCH', `/persons/${per.id}`, F, { notion_url: 'javascript:alert(1)' }); ok(r.s === 400, 'osoba: nebezpečný odkaz → 400');
+  r = await api('PATCH', `/organizations/${org.id}`, F, { notion_url: 'https://www.notion.so/Gama' }); ok(r.s === 200 && r.j.data.notion_url === 'https://www.notion.so/Gama', 'odkaz na Notion u firmy');
+  r = await api('GET', `/organizations/${org.id}`, F); ok(r.j.data.notion_url === 'https://www.notion.so/Gama', 'detail firmy vrací odkaz');
+  r = await api('PATCH', `/organizations/${org.id}`, F, { notion_url: 'ftp://x.cz' }); ok(r.s === 400, 'firma: odkaz s jiným schématem → 400');
+  r = await api('PATCH', `/persons/${per.id}`, F, { notion_url: null }); ok(r.s === 200 && r.j.data.notion_url === null, 'odkaz u osoby jde smazat');
   // štítky na osobách a firmách (sdílená sada se štítky dealů)
   r = await api('PUT', `/persons/${per.id}/labels`, F, { label_ids: [L1] }); ok(r.s === 200 && r.j.data.label_ids.length === 1, 'štítky osoby: nastavení');
   r = await api('PUT', `/persons/${per.id}/labels`, F, { label_ids: [L2] }); ok(r.s === 422 && r.j.error.code === 'label_not_found', 'štítek osoby: cizí štítek → 422');
@@ -178,7 +184,7 @@ try {
   r = await mcp({ jsonrpc: '2.0', id: 2, method: 'tools/list' }); const tools = r.j.result.tools; ok(tools.length === 18 && tools.every((t) => t.name && t.description && t.inputSchema.type === 'object'), `MCP tools/list: ${tools.length} nástrojů s JSON schématem`);
   ok(!tools.some((t) => /delete|remove|smaz/i.test(t.name)), 'žádný nástroj pro mazání');
   const cd = tools.find((t) => t.name === 'create_deal'); ok(cd.inputSchema.required.includes('title') && cd.inputSchema.properties.organization_name, 'schéma create_deal: povinný title, organization_name');
-  const callTool = (name, args, key = F) => mcp({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } }, key);
+  const callTool = (name, args, key = keys.mcp) => mcp({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } }, key);
   r = await callTool('get_overview', {}); ok(r.j.result.content[0].type === 'text' && JSON.parse(r.j.result.content[0].text).kpis, 'tool get_overview');
   r = await callTool('create_deal', { title: 'Z Clauda', value: 12000, stage_name: 'Kontaktován', organization_name: 'Claude s.r.o.' }); const mdeal = JSON.parse(r.j.result.content[0].text); ok(!r.j.result.isError && mdeal.title === 'Z Clauda' && mdeal.stage_name === 'Kontaktován', 'tool create_deal');
   r = await callTool('search_deals', { q: 'claud' }); ok(JSON.parse(r.j.result.content[0].text).total === 1, 'tool search_deals');

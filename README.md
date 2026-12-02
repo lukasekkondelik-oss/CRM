@@ -162,3 +162,5 @@ Kolegové do existujícího účtu se zvou v Nastavení → Workspace a tým (po
 U vyhraného dealu (dodání, předplatné i dodáno) je v panelu Dodání pole **Stránka klienta (Notion)**; odkaz se ukládá do `deals.notion_url`
 (migrace `20261127000000_deal_notion_url.sql`, DB povolí jen `http(s)://` a max. 500 znaků). V Realizaci je sloupec Klient s ikonou odkazu.
 API/MCP: `PATCH /deals/{id}` a `update_deal` přijímají `notion_url` (null = smazat).
+
+Stejné pole **Notion** mají i osoby a firmy (`persons.notion_url`, `organizations.notion_url`, migrace `20261128000000_contact_notion_url.sql`): řádek v detailu, ikona odkazu v seznamech, sloupec v exportu CSV, API a MCP (`notion_url`).

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Briefcase, Building2, ExternalLink, Globe, Mail, Phone, Tag, Trash2, UserCog } from "lucide-react";
+import { ArrowLeft, Briefcase, Building2, ExternalLink, FileText, Globe, Mail, Phone, Tag, Trash2, UserCog } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import { searchOrgs } from "@/lib/contacts/search";
 import { telHref, webHref } from "@/lib/contacts/search-util";
 import { createOrgQuick } from "@/lib/deals/mutations";
+import { normalizeUrl, urlHost } from "@/lib/deals/notion";
 import { personName, type OrgLite } from "@/lib/deals/helpers";
 import { formatDate } from "@/lib/format";
 import type { loadPerson } from "@/lib/data/contacts";
@@ -97,6 +98,11 @@ export function PersonDetail({ data, today }: { data: Data; today: string }) {
                   onCreate={async (q) => { try { const o = await createOrgQuick(q); setOrgs((os) => [...os, o]); await patch({ organization_id: o.id }); return o.id; } catch { toast.error("Firmu se nepodařilo vytvořit."); } }} />
                 {person.organization_id && <Link href={`/firmy/${person.organization_id}`} aria-label="Otevřít firmu" className={linkBtn}><ExternalLink className="size-3.5" /></Link>}
               </div>
+            </Row>
+            <Row icon={FileText} label="Notion">
+              <InlineText label="Stránka v Notionu" type="url" value={person.notion_url} placeholder="Přidat odkaz" validate={(v) => !!normalizeUrl(v)}
+                onSave={(v) => patch({ notion_url: v ? normalizeUrl(v) : null })}
+                action={person.notion_url && <a href={person.notion_url} target="_blank" rel="noopener noreferrer" aria-label={`Otevřít stránku (${urlHost(person.notion_url)})`} title={urlHost(person.notion_url)} className={linkBtn}><ExternalLink className="size-3.5" /></a>} />
             </Row>
             <Row icon={Tag} label="Štítky">
               <LabelPicker target={{ table: "person_labels", fk: "person_id" }} entityId={person.id} labels={data.labels} selected={data.labelIds} />

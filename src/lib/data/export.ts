@@ -44,8 +44,8 @@ export async function exportRows(kind: string, q: string): Promise<{ header: str
       return query.order("last_name").order("id").range(f, t);
     });
     return {
-      header: ["Jméno", "Příjmení", "E-mail", "Telefon", "Pozice", "Web", "Štítky", "Firma", "Vlastník", "Vytvořeno"],
-      rows: rows.map((p) => [p.first_name, p.last_name, p.email, p.phone, p.position, p.web, ptext(String(p.id)), p.organization_id ? orgs.get(p.organization_id) ?? "" : "", p.owner_id ? members.get(p.owner_id) ?? "" : "", date(p.created_at)]),
+      header: ["Jméno", "Příjmení", "E-mail", "Telefon", "Pozice", "Web", "Notion", "Štítky", "Firma", "Vlastník", "Vytvořeno"],
+      rows: rows.map((p) => [p.first_name, p.last_name, p.email, p.phone, p.position, p.web, p.notion_url, ptext(String(p.id)), p.organization_id ? orgs.get(p.organization_id) ?? "" : "", p.owner_id ? members.get(p.owner_id) ?? "" : "", date(p.created_at)]),
     };
   }
   if (kind === "firmy") {
@@ -56,8 +56,8 @@ export async function exportRows(kind: string, q: string): Promise<{ header: str
       return query.order("name").order("id").range(f, t);
     });
     return {
-      header: ["Název", "IČO", "Web", "Adresa", "Štítky", "Vlastník", "Vytvořeno"],
-      rows: rows.map((o) => [o.name, o.ico, o.web, o.address, otext(String(o.id)), o.owner_id ? members.get(o.owner_id) ?? "" : "", date(o.created_at)]),
+      header: ["Název", "IČO", "Web", "Adresa", "Notion", "Štítky", "Vlastník", "Vytvořeno"],
+      rows: rows.map((o) => [o.name, o.ico, o.web, o.address, o.notion_url, otext(String(o.id)), o.owner_id ? members.get(o.owner_id) ?? "" : "", date(o.created_at)]),
     };
   }
   if (kind === "dealy") {

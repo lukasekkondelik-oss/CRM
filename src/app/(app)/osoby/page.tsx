@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Download, Users } from "lucide-react";
+import { Download, FileText, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { LabelChips } from "@/components/labels/label-picker";
 import { listHref, Pagination, SortTh, Th } from "@/components/contacts/list-parts";
 import { listPersons, parseListParams } from "@/lib/data/contacts";
 import { telHref, webHref } from "@/lib/contacts/search-util";
+import { urlHost } from "@/lib/deals/notion";
 import { formatDate } from "@/lib/format";
 import { personName } from "@/lib/deals/helpers";
 
@@ -59,7 +60,7 @@ export default async function PersonsPage({ searchParams }: { searchParams: Prom
                     const owner = r.owner_id ? memberMap.get(r.owner_id) : undefined;
                     return (
                       <tr key={r.id} className="hover:bg-muted/40">
-                        <td className="px-3 py-2.5"><Link href={`/osoby/${r.id}`} className="font-medium hover:text-accent-foreground hover:underline">{personName(r)}</Link><LabelChips labels={labels} ids={r.labelIds} /></td>
+                        <td className="px-3 py-2.5"><Link href={`/osoby/${r.id}`} className="font-medium hover:text-accent-foreground hover:underline">{personName(r)}</Link>{r.notion_url && <a href={r.notion_url} target="_blank" rel="noopener noreferrer" aria-label={`Otevřít stránku (${urlHost(r.notion_url)})`} title={urlHost(r.notion_url)} className="ml-1.5 inline-flex align-middle text-muted-foreground hover:text-accent-foreground"><FileText className="size-3.5" /></a>}<LabelChips labels={labels} ids={r.labelIds} /></td>
                         <td className="px-3 py-2.5">{r.organization_id ? <Link href={`/firmy/${r.organization_id}`} className="text-muted-foreground hover:text-accent-foreground hover:underline">{r.orgName}</Link> : "—"}</td>
                         <td className="px-3 py-2.5">{r.email ? <a href={`mailto:${r.email}`} className="text-accent-foreground hover:underline">{r.email}</a> : "—"}</td>
                         <td className="whitespace-nowrap px-3 py-2.5">{r.phone ? <a href={telHref(r.phone)} className="text-accent-foreground hover:underline">{r.phone}</a> : "—"}</td>

@@ -17,11 +17,11 @@ export interface Stage {
 }
 export interface Organization {
   id: string; workspace_id: string; name: string; ico: string | null; web: string | null;
-  address: string | null; owner_id: string | null; created_at: string;
+  address: string | null; notion_url: string | null; owner_id: string | null; created_at: string;
 }
 export interface Person {
   id: string; workspace_id: string; organization_id: string | null; first_name: string;
-  last_name: string; email: string | null; phone: string | null; position: string | null; web: string | null;
+  last_name: string; email: string | null; phone: string | null; position: string | null; web: string | null; notion_url: string | null;
   owner_id: string | null; created_at: string;
 }
 export interface Deal {

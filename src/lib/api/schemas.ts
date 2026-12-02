@@ -41,6 +41,8 @@ export const dealCreate = z.object({
   owner_id: id.nullable().optional(),
   expected_close_date: isoDate.nullable().optional(),
 });
+/** Odkaz na stránku (Notion apod.): jen http(s), max. 500 znaků; null = smazat. */
+export const notionUrl = z.string().trim().max(500).regex(/^https?:\/\/\S+$/i, "Odkaz musí začínat http:// nebo https://").nullable().optional();
 export const dealUpdate = z.object({
   title: text(300).min(1).optional(),
   value: z.number().min(0).max(1e12).optional(),
@@ -48,7 +50,7 @@ export const dealUpdate = z.object({
   person_id: id.nullable().optional(), organization_id: id.nullable().optional(), owner_id: id.nullable().optional(),
   expected_close_date: isoDate.nullable().optional(),
   delivery_status: deliveryStatus.optional(), delivery_ends_on: isoDate.nullable().optional(),
-  notion_url: z.string().trim().max(500).regex(/^https?:\/\/\S+$/i, "Odkaz musí začínat http:// nebo https://").nullable().optional(),
+  notion_url: notionUrl,
 }).refine((v) => Object.keys(v).length > 0, "Zadej aspoň jedno pole ke změně.");
 export const dealMove = z.object({ ...dealRefs, position: z.number().optional() })
   .refine((v) => v.stage_id || v.stage_name, "Zadej stage_id nebo stage_name.");
@@ -64,7 +66,7 @@ export const contactLabels = dealLabels;
 export const personListQuery = z.object({ q: text(100).optional(), organization_id: id.optional(), owner_id: z.union([id, z.literal("me")]).optional(), label_id: id.optional(), limit, offset });
 const personFields = {
   first_name: text(100).optional(), last_name: text(100).optional(),
-  email: emailField, phone: text(50).nullable().optional(), position: text(100).nullable().optional(), web: text(200).nullable().optional(),
+  email: emailField, phone: text(50).nullable().optional(), position: text(100).nullable().optional(), web: text(200).nullable().optional(), notion_url: notionUrl,
   owner_id: id.nullable().optional(),
 };
 export const personCreate = z.object({ ...personFields, organization_id: id.nullable().optional(), organization_name: text(200).optional() })
@@ -73,7 +75,7 @@ export const personUpdate = z.object({ ...personFields, organization_id: id.null
   .refine((v) => Object.keys(v).length > 0, "Zadej aspoň jedno pole ke změně.");
 
 export const orgListQuery = z.object({ q: text(100).optional(), owner_id: z.union([id, z.literal("me")]).optional(), label_id: id.optional(), limit, offset });
-const orgFields = { ico: icoField, web: text(200).nullable().optional(), address: text(300).nullable().optional(), owner_id: id.nullable().optional() };
+const orgFields = { ico: icoField, web: text(200).nullable().optional(), address: text(300).nullable().optional(), notion_url: notionUrl, owner_id: id.nullable().optional() };
 export const orgCreate = z.object({ name: text(200).min(1, "Název je povinný"), ...orgFields });
 export const orgUpdate = z.object({ name: text(200).min(1).optional(), ...orgFields }).refine((v) => Object.keys(v).length > 0, "Zadej aspoň jedno pole ke změně.");
 
