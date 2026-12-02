@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, CalendarClock, Truck, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { CheckCircle2, CalendarClock, ExternalLink, FileText, Truck, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DELIVERY_LABEL, DELIVERY_STATUSES } from "@/lib/deals/delivery";
+import { normalizeUrl, urlHost } from "@/lib/deals/notion";
 import { formatDate } from "@/lib/format";
 import type { Deal, DeliveryStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -62,6 +64,32 @@ export function DeliveryPanel({ deal, plannedCount, onChange }: {
           <Button size="sm" variant="ghost" onClick={() => set("in_progress")}><Undo2 /> Vrátit do realizace</Button>
         </div>
       )}
+
+      <div className="mt-4 border-t pt-3">
+        <label htmlFor="deal-notion" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><FileText className="size-3.5" /> Stránka klienta (Notion)</label>
+        <input
+          key={deal.notion_url ?? ""}
+          id="deal-notion"
+          type="url"
+          inputMode="url"
+          defaultValue={deal.notion_url ?? ""}
+          placeholder="https://www.notion.so/…"
+          autoComplete="off"
+          onBlur={(e) => {
+            const raw = e.target.value;
+            const next = normalizeUrl(raw);
+            if (raw.trim() && !next) { toast.error("Odkaz není platná adresa (např. https://www.notion.so/…)."); e.target.value = deal.notion_url ?? ""; return; }
+            if (next !== (deal.notion_url ?? null)) onChange({ notion_url: next });
+          }}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          className="mt-1.5 h-8 w-full rounded-md border bg-card px-2 text-sm hover:border-input focus-visible:border-ring focus-visible:outline-none"
+        />
+        {deal.notion_url && (
+          <a href={deal.notion_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-accent-foreground hover:underline">
+            <ExternalLink className="size-3.5" /> Otevřít na {urlHost(deal.notion_url)}
+          </a>
+        )}
+      </div>
 
       <ConfirmDialog open={confirmDone} onOpenChange={setConfirmDone} title="Označit jako dodáno?" confirmLabel="Dodáno" confirmVariant="success"
         description={`K dealu zbývá ${plannedCount} ${plannedCount === 1 ? "naplánovaná aktivita" : plannedCount < 5 ? "naplánované aktivity" : "naplánovaných aktivit"}. Zůstanou v seznamu, deal se ale už nebude hlídat jako rozdělaný.`}

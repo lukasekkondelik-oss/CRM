@@ -650,3 +650,9 @@ grant execute on function public.ensure_workspace(text) to authenticated;
 
 -- majitel může zakládat nový účet pod svým e-mailem
 insert into public.signup_allowlist (email, note) values ('lukaskondelik@nexari.cz', 'vlastník') on conflict do nothing;
+
+-- ===== deal_notion_url =====
+-- Odkaz na stránku klienta (např. v Notionu), kde se vede dodání / předplatné.
+alter table public.deals
+  add column if not exists notion_url text
+  check (notion_url is null or (notion_url ~* '^https?://\S+$' and char_length(notion_url) <= 500));

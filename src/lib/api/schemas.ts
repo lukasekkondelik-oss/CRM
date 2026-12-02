@@ -48,6 +48,7 @@ export const dealUpdate = z.object({
   person_id: id.nullable().optional(), organization_id: id.nullable().optional(), owner_id: id.nullable().optional(),
   expected_close_date: isoDate.nullable().optional(),
   delivery_status: deliveryStatus.optional(), delivery_ends_on: isoDate.nullable().optional(),
+  notion_url: z.string().trim().max(500).regex(/^https?:\/\/\S+$/i, "Odkaz musí začínat http:// nebo https://").nullable().optional(),
 }).refine((v) => Object.keys(v).length > 0, "Zadej aspoň jedno pole ke změně.");
 export const dealMove = z.object({ ...dealRefs, position: z.number().optional() })
   .refine((v) => v.stage_id || v.stage_name, "Zadej stage_id nebo stage_name.");

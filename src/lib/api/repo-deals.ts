@@ -4,7 +4,7 @@ import { ApiError, notFound } from "./errors";
 import { byIds, chunks, emptyToNull, me, must, personName, resolveOrg, resolvePerson, resolveStage, searchWords, listPipelines, type Ctx, type Row } from "./repo-core";
 import type { dealCreate, dealListQuery, dealMove, dealStatus, dealUpdate } from "./schemas";
 
-const COLS = "id, title, value, currency, status, pipeline_id, stage_id, person_id, organization_id, owner_id, expected_close_date, lost_reason, won_at, lost_at, delivery_status, delivery_ends_on, delivered_at, stage_changed_at, position, created_at, updated_at";
+const COLS = "id, title, value, currency, status, pipeline_id, stage_id, person_id, organization_id, owner_id, expected_close_date, lost_reason, won_at, lost_at, delivery_status, delivery_ends_on, delivered_at, notion_url, stage_changed_at, position, created_at, updated_at";
 
 interface DealRow extends Row {
   id: string; title: string; value: number | string; pipeline_id: string; stage_id: string; status: string; stage_changed_at: string;

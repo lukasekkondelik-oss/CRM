@@ -88,6 +88,11 @@ try {
   r = await api('PATCH', `/deals/${deal.id}`, F, { delivery_status: 'done' }); ok(r.s === 200 && r.j.data.delivery_status === 'done' && r.j.data.delivered_at && r.j.data.delivery_ends_on === null, 'dodáno → delivered_at, konec smazán');
   r = await api('GET', '/deals?status=delivering', F); ok(r.j.data.total === 0, 'dodaný deal už není v „delivering“');
   r = await api('PATCH', `/deals/${deal.id}`, F, { delivery_status: 'in_progress' }); ok(r.s === 200 && r.j.data.delivery_status === 'in_progress' && r.j.data.delivered_at === null, 'vrácení do realizace');
+  r = await api('PATCH', `/deals/${deal.id}`, F, { notion_url: 'https://www.notion.so/Klient-abc123' }); ok(r.s === 200 && r.j.data.notion_url === 'https://www.notion.so/Klient-abc123', 'odkaz na Notion uložen k dealu');
+  r = await api('PATCH', `/deals/${deal.id}`, F, { notion_url: 'javascript:alert(1)' }); ok(r.s === 400, 'odkaz s jiným schématem než http(s) → 400');
+  r = await api('PATCH', `/deals/${deal.id}`, F, { notion_url: 'neni odkaz' }); ok(r.s === 400, 'neplatný odkaz → 400');
+  r = await api('GET', `/deals/${deal.id}`, F); ok(r.j.data.notion_url === 'https://www.notion.so/Klient-abc123', 'detail dealu vrací odkaz na Notion');
+  r = await api('PATCH', `/deals/${deal.id}`, F, { notion_url: null }); ok(r.s === 200 && r.j.data.notion_url === null, 'odkaz jde smazat');
   r = await api('POST', `/deals/${deal2.id}/status`, F, { status: 'won', delivery_status: 'ongoing', delivery_ends_on: '2027-01-31' }); ok(r.s === 200 && r.j.data.delivery_status === 'ongoing', 'výhra rovnou jako předplatné');
   r = await api('POST', `/deals/${deal2.id}/status`, F, { status: 'open' }); ok(r.s === 200 && r.j.data.delivery_status === null, 'znovu otevřít vynuluje dodání');
   r = await api('PATCH', `/deals/${deal2.id}`, F, { delivery_status: 'done' }); ok(r.s === 409 && r.j.error.code === 'deal_not_won', 'dodání u otevřeného dealu → 409');

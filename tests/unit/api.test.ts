@@ -102,3 +102,19 @@ test("rozdělení domén: úvodní stránka na hlavní doméně, aplikace na app
   assert.equal(appHref("/login", ""), "/login");
   assert.equal(appHref("/login", undefined), "/login");
 });
+
+import { normalizeUrl, urlHost } from "../../src/lib/deals/notion.ts";
+test("odkaz na stránku klienta: doplnění https, odmítnutí nebezpečných a neplatných", () => {
+  assert.equal(normalizeUrl("https://www.notion.so/Klient-abc123"), "https://www.notion.so/Klient-abc123");
+  assert.equal(normalizeUrl("  notion.so/klient  "), "https://notion.so/klient");
+  assert.equal(normalizeUrl("http://example.com/a?b=1#c"), "http://example.com/a?b=1#c");
+  assert.equal(normalizeUrl(""), null);
+  assert.equal(normalizeUrl("   "), null);
+  assert.equal(normalizeUrl("javascript:alert(1)"), null);
+  assert.equal(normalizeUrl("ftp://x.cz/soubor"), null);
+  assert.equal(normalizeUrl("jedno slovo"), null);
+  assert.equal(normalizeUrl("localhost"), null);
+  assert.equal(normalizeUrl("https://x.cz/" + "a".repeat(600)), null);
+  assert.equal(urlHost("https://www.notion.so/x"), "notion.so");
+  assert.equal(urlHost("neplatné"), "neplatné");
+});

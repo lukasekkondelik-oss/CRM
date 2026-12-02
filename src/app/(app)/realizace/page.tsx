@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, Truck } from "lucide-react";
+import { CalendarClock, FileText, Truck } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { loadDelivery, type DeliveryDeal } from "@/lib/data/delivery";
 import { personName, todayInPrague, type PersonLite } from "@/lib/deals/helpers";
 import { relativeDay } from "@/lib/dates";
+import { urlHost } from "@/lib/deals/notion";
 import { formatCZK, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ function Table({ deals, subscription, ctx }: { deals: DeliveryDeal[]; subscripti
   const { today, soon, members: memberMap, persons: personMap, orgs: orgMap } = ctx;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[820px] text-sm">
+      <table className="w-full min-w-[880px] text-sm">
         <thead className="border-b bg-muted/40">
           <tr className="text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <th scope="col" className="px-3 py-2.5">Deal</th>
@@ -32,6 +33,7 @@ function Table({ deals, subscription, ctx }: { deals: DeliveryDeal[]; subscripti
             <th scope="col" className="px-3 py-2.5">Vlastník</th>
             <th scope="col" className="px-3 py-2.5">Další krok</th>
             <th scope="col" className="px-3 py-2.5">{subscription ? "Běží do" : "Vyhráno"}</th>
+              <th scope="col" className="px-3 py-2.5 text-center">Klient</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -63,6 +65,11 @@ function Table({ deals, subscription, ctx }: { deals: DeliveryDeal[]; subscripti
                       </span>
                     ) : <span className="text-muted-foreground">bez data</span>
                   ) : <span className="text-muted-foreground">{formatDate(d.won_at)}</span>}
+                </td>
+                <td className="px-3 py-2.5 text-center">
+                  {d.notion_url
+                    ? <a href={d.notion_url} target="_blank" rel="noopener noreferrer" aria-label={`Otevřít stránku klienta (${urlHost(d.notion_url)})`} title={urlHost(d.notion_url)} className="inline-flex rounded p-1 text-accent-foreground hover:bg-muted"><FileText className="size-4" /></a>
+                    : <span className="text-muted-foreground">—</span>}
                 </td>
               </tr>
             );

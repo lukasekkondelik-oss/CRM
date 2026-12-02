@@ -156,3 +156,9 @@ update app_settings set value = 'false'::jsonb where key = 'registration_open';
 select email, note, used_at from signup_allowlist order by created_at desc;
 ```
 Kolegové do existujícího účtu se zvou v Nastavení → Workspace a tým (pozvánka e-mailem).
+
+## Odkaz na stránku klienta (Notion)
+
+U vyhraného dealu (dodání, předplatné i dodáno) je v panelu Dodání pole **Stránka klienta (Notion)**; odkaz se ukládá do `deals.notion_url`
+(migrace `20261127000000_deal_notion_url.sql`, DB povolí jen `http(s)://` a max. 500 znaků). V Realizaci je sloupec Klient s ikonou odkazu.
+API/MCP: `PATCH /deals/{id}` a `update_deal` přijímají `notion_url` (null = smazat).
