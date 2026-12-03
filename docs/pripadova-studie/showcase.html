@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexdeals zevnitř – případová studie</title>
+<meta name="description" content="CRM pro agentury, které vede obchod od prvního hovoru po dodání a předplatné. Postaveno za 14 dní s AI agentem. Ukázka aplikace zevnitř.">
+<meta property="og:title" content="nexdeals zevnitř – případová studie">
+<meta property="og:image" content="assets/01-dashboard-dark.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F7FB;--surface:#fff;--text:#12131F;--muted:#5B607A;--line:#E1E3EE;--indigo:#5B5FEF;--mint:#95F2D9;--shadow:0 30px 80px -30px rgba(40,44,120,.35)}
+@media (prefers-color-scheme:dark){:root{--bg:#0B0C14;--surface:#12131F;--text:#E8E9F3;--muted:#8A8FA8;--line:#23253A;--shadow:0 30px 80px -30px rgba(0,0,0,.8)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,3.2vw,2.2rem);letter-spacing:-.015em}
+h3{font-size:1.15rem}
+p{margin:0 0 1em}.muted{color:var(--muted)}
+section{padding:72px 0}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--indigo);margin-bottom:14px}
+.word{font-family:Sora;font-weight:600}.word b{font-weight:600;color:var(--muted)}
+.word i{display:inline-block;width:.34em;height:.3em;background:var(--mint);transform:skewX(-12deg);margin-left:2px}
+.hero{padding:64px 0 24px;text-align:center}
+.hero p.lead{max-width:680px;margin:20px auto 28px;font-size:1.15rem;color:var(--muted)}
+.btn{display:inline-block;background:var(--indigo);color:#fff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:10px}
+.btn:hover{filter:brightness(1.1)}
+/* rám okna */
+.frame{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.frame .bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.frame .bar span{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.frame img{display:block;width:100%;height:auto}
+.cap{font-size:.85rem;color:var(--muted);margin-top:10px;text-align:center}
+.frame img.theme-dark{display:none}
+@media (prefers-color-scheme:dark){.frame img.theme-dark{display:block}.frame img.theme-light{display:none}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:40px}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.fact strong{display:block;font:600 1.7rem Sora;color:var(--indigo)}
+.fact span{font-size:.85rem;color:var(--muted)}
+.split{display:grid;gap:40px;align-items:center;grid-template-columns:1fr}
+@media(min-width:900px){.split{grid-template-columns:5fr 7fr}.split.rev{grid-template-columns:7fr 5fr}.split.rev .txt{order:2}}
+.split .txt ul{padding-left:1.1em;color:var(--muted)}.split .txt li{margin:.4em 0}
+.hovor{max-width:420px;margin:0 auto}
+.cols{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:700px){.cols{grid-template-columns:repeat(3,1fr)}.cols2{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card h3{margin-bottom:8px}.card p{color:var(--muted);margin:0;font-size:.95rem}
+.phones{display:grid;gap:16px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:800px){.phones{grid-template-columns:repeat(4,1fr)}}
+.phones img{width:100%;height:auto;border-radius:22px;border:1px solid var(--line);box-shadow:var(--shadow);display:block}
+.cta{text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:48px 20px}
+.note{font-size:.85rem;color:var(--muted)}
+footer{padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="wrap" style="padding-top:24px"><span class="word" style="font-size:1.3rem"><b>nex</b>deals<i></i></span></header>
+
+<main>
+<!-- 1. HERO -->
+<section class="hero"><div class="wrap">
+  <span class="eyebrow">Případová studie</span>
+  <h1>Žádný lead nepropadne mezi prsty</h1>
+  <p class="lead">CRM, které vede obchod agentury od prvního hovoru až po dodání a předplatné. Postavené za 14 dní s AI agentem a dnes v uzavřeném early accessu.</p>
+  <a class="btn" href="mailto:lukaskondelik@nexari.cz?subject=Přístup%20do%20nexdeals">Požádat o přístup</a>
+  <div class="frame" style="margin-top:48px;text-align:left"><div class="bar"><span></span><span></span><span></span></div>
+    <img class="theme-light" src="assets/01-dashboard-light.webp" width="1600" height="996" alt="Dashboard nexdeals: hodnota pipeline, funnel podle fází, konverze mezi fázemi a statistiky hovorů a schůzek.">
+    <img class="theme-dark" src="assets/01-dashboard-dark.webp" width="1600" height="996" alt="Dashboard nexdeals: hodnota pipeline, funnel podle fází, konverze mezi fázemi a statistiky hovorů a schůzek.">
+  </div>
+  <p class="cap">Ukázková data fiktivní agentury</p>
+  <div class="facts">
+    <div class="fact"><strong>14 dní</strong><span>od prvního commitu po produkci</span></div>
+    <div class="fact"><strong>32</strong><span>endpointů REST API</span></div>
+    <div class="fact"><strong>18</strong><span>nástrojů pro Clauda (MCP)</span></div>
+    <div class="fact"><strong>287</strong><span>automatických kontrol v testech</span></div>
+  </div>
+  <p class="note" style="margin-top:12px">Stav k 2. 12. 2026.</p>
+</div></section>
+
+<!-- 2. VÝZVA -->
+<section><div class="wrap">
+  <span class="eyebrow">Výzva</span>
+  <h2 style="max-width:720px">Agentury žijí z dodávek, ne jen z prodeje</h2>
+  <div class="cols" style="margin-top:32px">
+    <div class="card"><h3>Leady bez dalšího kroku</h3><p>Kontakty z cold callu, LinkedInu a e-mailu zůstávaly viset, protože nikdo nevěděl, co je dál.</p></div>
+    <div class="card"><h3>Obchod a dodání jinde</h3><p>Po výhře běžná CRM končí. Retainery a dodávky se vedly v jiných nástrojích.</p></div>
+    <div class="card"><h3>Chybějící čísla</h3><p>Kolik hovorů vede ke schůzce a kolik schůzek k nabídce? Nikdo to neměl na dosah.</p></div>
+  </div>
+</div></section>
+
+<!-- 3. ŘEŠENÍ -->
+<section style="padding-top:0"><div class="wrap">
+  <span class="eyebrow">Řešení zevnitř</span>
+  <h2>Každý deal má další krok. Vždy.</h2>
+
+  <div class="split" style="margin-top:48px">
+    <div class="txt"><h3>Pipeline na první pohled</h3>
+      <p class="muted">Kanban s fázemi, hodnotou a barevným stavem dalšího kroku. Zelená je naplánováno, červená po termínu, žlutá bez kroku.</p></div>
+    <div><div class="frame"><div class="bar"><span></span><span></span><span></span></div>
+      <img class="theme-light" loading="lazy" src="assets/02-pipeline-light.webp" width="1600" height="578" alt="Kanban pipeline s dealy rozdělenými do pěti fází.">
+      <img class="theme-dark" loading="lazy" src="assets/02-pipeline-dark.webp" width="1600" height="578" alt="Kanban pipeline s dealy rozdělenými do pěti fází."></div></div>
+  </div>
+
+  <div class="split rev" style="margin-top:72px">
+    <div class="txt"><h3>Výsledek hovoru, dokud je čerstvý</h3>
+      <p class="muted">Po odškrtnutí hovoru se otevře okno „Jak dopadl hovor?“. Zapíšeš výsledek, vybereš rychlou volbu a rovnou naplánuješ další krok.</p>
+      <ul><li>rychlé volby výsledku</li><li>navazující aktivita z jednoho okna</li><li>výsledek vidět u dealu, osoby i firmy</li></ul></div>
+    <div class="hovor"><div class="frame"><img class="theme-light" loading="lazy" src="assets/03-hovor-light.webp" width="1080" height="1380" alt="Okno Jak dopadl hovor? se zápisem výsledku a naplánováním dalšího kroku.">
+      <img class="theme-dark" loading="lazy" src="assets/03-hovor-dark.webp" width="1080" height="1380" alt="Okno Jak dopadl hovor? se zápisem výsledku a naplánováním dalšího kroku."></div></div>
+  </div>
+
+  <div class="split" style="margin-top:72px">
+    <div class="txt"><h3>Po výhře práce nekončí</h3>
+      <p class="muted">Vyhraný deal zůstává aktivní ve stavu dodání: „Pracuje se na tom“, „Běží“ s koncem předplatného, „Dodáno“. Stránka Realizace ukazuje vše na jednom místě.</p>
+      <ul><li>úkoly na celý rok u předplatného</li><li>upozornění „Do 30 dní“ a „Skončilo“</li><li>odkaz na klienta v Notionu</li></ul></div>
+    <div><div class="frame"><div class="bar"><span></span><span></span><span></span></div>
+      <img class="theme-light" loading="lazy" src="assets/04-realizace-light.webp" width="1600" height="498" alt="Stránka Realizace s projekty v dodání a běžícím předplatným.">
+      <img class="theme-dark" loading="lazy" src="assets/04-realizace-dark.webp" width="1600" height="498" alt="Stránka Realizace s projekty v dodání a běžícím předplatným."></div></div>
+  </div>
+
+  <div class="split rev" style="margin-top:72px">
+    <div class="txt"><h3>E-maily a kalendář v CRM</h3>
+      <p class="muted">Po propojení Google účtu se u osoby, firmy i dealu objeví zprávy z Gmailu. Ukládají se jen ty, kde je kontakt z CRM. Z naplánované schůzky vznikne událost s Google Meetem a pozvánkou.</p></div>
+    <div><div class="frame"><div class="bar"><span></span><span></span><span></span></div>
+      <img loading="lazy" src="assets/06-osoba-dark.webp" width="1600" height="1111" alt="Detail osoby se štítky, odkazem na Notion, e-maily z Gmailu a plánovanými aktivitami."></div></div>
+  </div>
+
+  <div class="split" style="margin-top:72px">
+    <div class="txt"><h3>Měření, které dává smysl</h3>
+      <p class="muted">Konverze mezi fázemi, počty hovorů a schůzek a poměr hovor → schůzka. Stejná čísla umí vrátit i Claude.</p></div>
+    <div><div class="frame"><div class="bar"><span></span><span></span><span></span></div>
+      <img loading="lazy" src="assets/01-dashboard-dark.webp" width="1600" height="996" alt="Dashboard nexdeals: konverze mezi fázemi a statistiky hovorů a schůzek."></div></div>
+  </div>
+  <p class="cap">Ukázková data fiktivní agentury</p>
+</div></section>
+
+<!-- 4. JAK VZNIKL -->
+<section><div class="wrap">
+  <span class="eyebrow">Jak vznikl</span>
+  <h2 style="max-width:760px">Zakladatel zadával česky, AI agent stavěl, testoval a ověřoval</h2>
+  <div class="cols" style="margin-top:32px">
+    <div class="card"><h3>14 dní, 31 commitů</h3><p>Od schématu databáze a přihlášení přes pipeline a dodání až po Google integraci a úvodní stránku.</p></div>
+    <div class="card"><h3>Testy na všechno důležité</h3><p>Unit testy, 152 API kontrol, 51 kontrol OAuth, 45 kontrol Google integrace a SQL testy databáze.</p></div>
+    <div class="card"><h3>Rozhodnutí zůstala člověku</h3><p>Agent navrhoval možnosti, majitel vybíral. Produkční změny šly přes jasné schválení.</p></div>
+  </div>
+  <p class="note" style="margin-top:16px">Stav k 2. 12. 2026.</p>
+</div></section>
+
+<!-- 5. BEZPEČNOST -->
+<section style="padding-top:0"><div class="wrap">
+  <span class="eyebrow">Bezpečnost</span>
+  <h2>Data klientů zůstávají oddělená</h2>
+  <div class="cols cols2" style="margin-top:32px">
+    <div class="card"><h3>Izolace v databázi</h3><p>Účty jsou oddělené pravidly přímo v databázi. Audit v testech: každý dotaz na data nese identifikátor účtu.</p></div>
+    <div class="card"><h3>Šifrované přístupy</h3><p>Google tokeny jsou šifrované a nečitelné z prohlížeče. API klíče se ukládají jen jako otisk.</p></div>
+    <div class="card"><h3>Minimum dat z e-mailů</h3><p>Do CRM se ukládají jen zprávy s kontakty z CRM, ne celá schránka.</p></div>
+    <div class="card"><h3>Uzavřená registrace</h3><p>Nový účet vznikne jen z pozvánky. Omezení je v databázi, ne jen na webu.</p></div>
+  </div>
+</div></section>
+
+<!-- 6. MOBIL -->
+<section style="padding-top:0"><div class="wrap">
+  <span class="eyebrow">Mobil</span>
+  <h2>Funguje i v kapse</h2>
+  <div class="phones" style="margin-top:32px">
+    <img loading="lazy" src="assets/mobil-dashboard.webp" width="780" height="1688" alt="Mobilní zobrazení nexdeals: dashboard.">
+    <img loading="lazy" src="assets/mobil-aktivity.webp" width="780" height="1688" alt="Mobilní zobrazení nexdeals: aktivity.">
+    <img loading="lazy" src="assets/mobil-pipeline.webp" width="780" height="1688" alt="Mobilní zobrazení nexdeals: pipeline.">
+    <img loading="lazy" src="assets/mobil-realizace.webp" width="780" height="1688" alt="Mobilní zobrazení nexdeals: realizace.">
+  </div>
+</div></section>
+
+<!-- 7. CTA -->
+<section style="padding-top:0"><div class="wrap">
+  <div class="cta">
+    <h2>Chcete vidět nexdeals naživo?</h2>
+    <p class="muted" style="margin:14px 0 24px">Přístup je zatím na pozvánku. Napište a domluvíme ukázku.</p>
+    <a class="btn" href="mailto:lukaskondelik@nexari.cz?subject=Přístup%20do%20nexdeals">Požádat o přístup</a>
+  </div>
+</div></section>
+</main>
+
+<footer class="wrap"><p class="note">Obrázky zobrazují ukázková data fiktivní agentury. Čísla platí k 2. 12. 2026.</p></footer>
+</body>
+</html>
