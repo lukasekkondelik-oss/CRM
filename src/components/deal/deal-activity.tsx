@@ -19,6 +19,7 @@ import { formatCZK, formatDate, formatDateTime } from "@/lib/format";
 import { ACTIVITY_TYPES, type Member } from "@/lib/deals/helpers";
 import type { Activity, ActivityType, Deal, DealHistory, Note } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Linkify } from "@/components/ui/linkify";
 
 const TYPE_ICON: Record<ActivityType, typeof Phone> = { call: Phone, meeting: Users, task: ListChecks, email: Mail, deadline: Flag };
 const DELIVERY_HIST = { in_progress: "Pracuje se na tom", ongoing: "Běží (předplatné)", done: "Dodáno" } as const;
@@ -90,9 +91,9 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
     const items: Item[] = [
       ...done.map((a) => {
         const Icon = TYPE_ICON[a.type];
-        return { id: "a" + a.id, at: a.done_at ?? a.created_at, kind: "activity" as const, node: <><Icon className="size-4 text-success" /><span className="min-w-0">Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]})</span>{a.result && <span className="mt-0.5 block whitespace-pre-wrap break-words text-muted-foreground">Výsledek: {a.result}</span>}</span></> };
+        return { id: "a" + a.id, at: a.done_at ?? a.created_at, kind: "activity" as const, node: <><Icon className="size-4 text-success" /><span className="min-w-0">Hotovo: <b>{a.subject}</b> <span className="text-muted-foreground">({ACTIVITY_TYPES[a.type]})</span>{a.result && <span className="mt-0.5 block whitespace-pre-wrap break-words text-muted-foreground">Výsledek: <Linkify text={a.result} /></span>}</span></> };
       }),
-      ...notes.map((n) => ({ id: "n" + n.id, at: n.created_at, kind: "note" as const, node: <><StickyNote className="size-4 text-warning" /><span className="min-w-0"><span className="whitespace-pre-wrap break-words">{n.content}</span> <span className="text-xs text-muted-foreground">· {memberName(n.author_id)}</span></span></> })),
+      ...notes.map((n) => ({ id: "n" + n.id, at: n.created_at, kind: "note" as const, node: <><StickyNote className="size-4 text-warning" /><span className="min-w-0"><span className="whitespace-pre-wrap break-words"><Linkify text={n.content} /></span> <span className="text-xs text-muted-foreground">· {memberName(n.author_id)}</span></span></> })),
       ...history.map((h) => ({ id: "h" + h.id, at: h.changed_at, kind: "history" as const, node: <><History className="size-4 text-muted-foreground" /><span>{historyText(h)} <span className="text-xs text-muted-foreground">· {memberName(h.changed_by)}</span></span></> })),
     ];
     return items.sort((x, y) => y.at.localeCompare(x.at));

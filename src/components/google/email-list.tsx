@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/format";
 import type { CrmEmail } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Linkify } from "@/components/ui/linkify";
 
 /** E-maily s kontaktem (odeslané i přijaté) synchronizované z Gmailu; rozbalí se do celého textu. */
 export function EmailList({ emails: initial, userId, title = "E-maily" }: { emails: CrmEmail[]; userId: string; title?: string }) {
@@ -59,7 +60,7 @@ export function EmailList({ emails: initial, userId, title = "E-maily" }: { emai
                           {e.to_emails.length > 0 && <span> · Komu: {e.to_emails.join(", ")}</span>}
                           {e.cc_emails.length > 0 && <span> · Kopie: {e.cc_emails.join(", ")}</span>}
                         </p>
-                        <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-sm">{e.body_text || e.snippet || "(prázdná zpráva)"}</p>
+                        <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-sm"><Linkify text={e.body_text || e.snippet || "(prázdná zpráva)"} /></p>
                         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
                           {e.thread_id && <a href={`https://mail.google.com/mail/u/0/#all/${e.thread_id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent-foreground hover:underline"><ExternalLink className="size-3" /> Otevřít v Gmailu</a>}
                           {e.user_id === userId && <button type="button" onClick={() => remove(e)} className="inline-flex items-center gap-1 text-muted-foreground hover:text-danger"><Trash2 className="size-3" /> Odebrat z CRM</button>}
