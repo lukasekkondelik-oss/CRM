@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { CalendarPlus, CheckCircle2, Loader2 } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Loader2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useGoogle } from "@/components/google/google-context";
 import { addDays } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import { ACTIVITY_TYPES } from "@/lib/deals/helpers";
@@ -73,6 +75,20 @@ function Form({ activity, dealTitle, needsNext, hasOtherOpen, userId, today, onR
   const [nDate, setNDate] = useState(addDays(today, 1));
   const [nTime, setNTime] = useState("");
   const [busy, setBusy] = useState(false);
+  // online call (Google Meet + pozvánka) u naplánované schůzky
+  const google = useGoogle();
+  const [online, setOnline] = useState(false);
+  const [attendee, setAttendee] = useState("");
+  const wantOnline = showNext && nType === "meeting" && online && google.connected;
+  const needsTime = wantOnline && (!nDate || !nTime);
+  useEffect(() => {
+    if (!wantOnline || attendee || !activity.person_id) return;
+    let alive = true;
+    createClient().from("persons").select("email").eq("id", activity.person_id).maybeSingle().then(({ data }) => {
+      if (alive && data?.email) setAttendee((cur) => cur || (data.email as string));
+    });
+    return () => { alive = false; };
+  }, [wantOnline, attendee, activity.person_id]);
   const Icon = TYPE_ICON[activity.type];
 
   function pick(q: Quick) {
@@ -87,7 +103,7 @@ function Form({ activity, dealTitle, needsNext, hasOtherOpen, userId, today, onR
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || (needsTime && nSubject.trim())) return;
     setBusy(true);
     const sb = createClient();
     let failed = false;
@@ -100,7 +116,19 @@ function Form({ activity, dealTitle, needsNext, hasOtherOpen, userId, today, onR
         type: nType, subject: nSubject.trim(), due_date: nDate || null, due_time: nTime || null, assigned_to: userId,
         deal_id: activity.deal_id, person_id: activity.person_id, organization_id: activity.organization_id,
       }).select().single();
-      if (error || !data) failed = true; else onNextCreated(data as Activity);
+      if (error || !data) failed = true;
+      else {
+        let created = data as Activity;
+        if (wantOnline) {
+          const g = await fetch("/api/google/meet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activity_id: created.id, attendee_email: attendee.trim() }) });
+          const j = await g.json().catch(() => null);
+          if (g.ok) {
+            created = { ...created, google_event_id: j.data.event_id, meet_url: j.data.meet_url, attendee_email: attendee.trim() || null };
+            toast.success(attendee.trim() ? "Událost je v kalendáři a pozvánka odešla klientovi" : "Událost je v kalendáři");
+          } else toast.error(j?.error?.message ?? "Událost v Google Kalendáři se nepodařilo vytvořit.");
+        }
+        onNextCreated(created);
+      }
     }
     setBusy(false);
     if (failed) return void toast.error("Uložení se nepodařilo, zkus to znovu.");
@@ -154,6 +182,29 @@ function Form({ activity, dealTitle, needsNext, hasOtherOpen, userId, today, onR
               <Input type="date" value={nDate} onChange={(e) => setNDate(e.target.value)} aria-label="Termín" />
               <Input type="time" value={nTime} onChange={(e) => setNTime(e.target.value)} aria-label="Čas" />
             </div>
+            {nType === "meeting" && (
+              <div className="rounded-lg border bg-card p-3">
+                {google.connected ? (
+                  <div className="flex flex-col gap-3">
+                    <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
+                      <span className="flex items-center gap-2"><Video className="size-4" /> Online call (Google Meet) a pozvánka</span>
+                      <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="size-4 accent-[var(--primary)]" aria-label="Online call přes Google Meet" />
+                    </label>
+                    {online && (
+                      <>
+                        <div className="flex flex-col gap-1.5">
+                          <Label htmlFor="cd-attendee">E-mail klienta (dostane pozvánku)</Label>
+                          <Input id="cd-attendee" type="email" value={attendee} onChange={(e) => setAttendee(e.target.value)} placeholder="klient@firma.cz" autoComplete="off" />
+                        </div>
+                        {needsTime && <p className="text-xs text-warning">Pro událost v kalendáři vyplň datum i čas.</p>}
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground"><Video className="size-4" /> Online call s Google Meet: <Link href="/nastaveni?tab=google" className="text-accent-foreground hover:underline">připoj Google účet</Link></p>
+                )}
+              </div>
+            )}
             {needsNext && !nSubject.trim() && <p className="text-xs text-warning">Bez předmětu se další krok nenaplánuje a deal zůstane bez dalšího kroku.</p>}
           </div>
         ) : (
@@ -166,7 +217,7 @@ function Form({ activity, dealTitle, needsNext, hasOtherOpen, userId, today, onR
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Přeskočit</Button>
-        <Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />} Uložit</Button>
+        <Button type="submit" disabled={busy || (needsTime && !!nSubject.trim())}>{busy && <Loader2 className="animate-spin" />} Uložit</Button>
       </DialogFooter>
     </form>
   );
