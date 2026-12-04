@@ -1,3 +1,4 @@
+import { calendarDaysSince } from "./days.ts";
 // Čisté výpočty pro Dashboard (bez závislostí na Reactu / Supabase → snadno testovatelné).
 
 export interface DDeal {
@@ -125,7 +126,7 @@ export function computeMonthly(deals: DDeal[], f: Filters, today: string): Month
 }
 
 export const daysInStageAt = (d: Pick<DDeal, "stage_changed_at">, now: number) =>
-  Math.floor((now - new Date(d.stage_changed_at).getTime()) / 86_400_000);
+  calendarDaysSince(d.stage_changed_at, now);
 
 export function rottingDeals(deals: DDeal[], stages: DStage[], owner: string, now: number) {
   const st = new Map(stages.map((s) => [s.id, s]));

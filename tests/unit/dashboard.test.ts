@@ -80,3 +80,12 @@ test("konverze mezi fázemi a statistiky hovorů", () => {
   const none = computeActivityStats([], { period: "month", owner: "" }, today);
   assert.equal(none.callToMeetingPct, null); assert.equal(none.callsPerMeeting, null);
 });
+
+test("calendarDaysSince: dnes 0, včera 1, budoucnost nikdy záporná", async () => {
+  const { calendarDaysSince } = await import("../../src/lib/days.ts");
+  const now = Date.parse("2026-12-04T10:00:00Z");
+  assert.equal(calendarDaysSince("2026-12-04T08:00:00Z", now), 0);
+  assert.equal(calendarDaysSince("2026-12-03T23:30:00Z", now), 0); // 00:30 pražského času = už dnes
+  assert.equal(calendarDaysSince("2026-12-03T10:00:00Z", now), 1);
+  assert.equal(calendarDaysSince("2026-12-04T10:00:05Z", now), 0);
+});

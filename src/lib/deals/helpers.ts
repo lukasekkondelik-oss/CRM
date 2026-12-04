@@ -1,4 +1,5 @@
 import type { ActivityType, Deal, Stage } from "@/lib/types";
+import { calendarDaysSince } from "@/lib/days";
 
 /** Deal + data odvozená pro zobrazení. */
 export interface DealVM extends Deal {
@@ -33,7 +34,7 @@ export function nextState(d: Pick<DealVM, "openActivities" | "nextDue">, today: 
 }
 
 export function daysInStage(d: Pick<Deal, "stage_changed_at">, now: number): number {
-  return Math.floor((now - new Date(d.stage_changed_at).getTime()) / 86_400_000);
+  return calendarDaysSince(d.stage_changed_at, now);
 }
 
 /** Otevřený deal je ve fázi déle než rotting_days. */

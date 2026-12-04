@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { ApiError, notFound } from "./errors";
 import { byIds, chunks, emptyToNull, me, must, personName, resolveOrg, resolvePerson, resolveStage, searchWords, listPipelines, type Ctx, type Row } from "./repo-core";
 import type { dealCreate, dealListQuery, dealMove, dealStatus, dealUpdate } from "./schemas";
+import { calendarDaysSince } from "../days.ts";
 
 const COLS = "id, title, value, currency, status, pipeline_id, stage_id, person_id, organization_id, owner_id, expected_close_date, lost_reason, won_at, lost_at, delivery_status, delivery_ends_on, delivered_at, notion_url, stage_changed_at, position, created_at, updated_at";
 
@@ -36,7 +37,7 @@ async function decorate(ctx: Ctx, rows: DealRow[]) {
   const now = Date.now();
   return rows.map((r) => {
     const st = stage.get(r.stage_id);
-    const days = Math.floor((now - new Date(r.stage_changed_at).getTime()) / 86_400_000);
+    const days = calendarDaysSince(r.stage_changed_at, now);
     const n = next.get(r.id);
     return {
       ...r,
