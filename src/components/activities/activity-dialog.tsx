@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CheckCircle2, ExternalLink, Flag, ListChecks, Loader2, Mail, Phone, Trash2, Users, Video } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, Flag, ListChecks, Loader2, Mail, Phone, Trash2, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -91,6 +91,19 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
     });
     return () => { alive = false; };
   }, [wantOnline, personId, attendee]);
+  // telefon osoby u hovoru, aby šlo rovnou volat
+  const [fetched, setFetched] = useState<{ id: string; name: string; phone: string } | null>(null);
+  useEffect(() => {
+    if (type !== "call" || !personId) return;
+    let alive = true;
+    createClient().from("persons").select("first_name,last_name,phone").eq("id", personId).maybeSingle().then(({ data }) => {
+      if (!alive) return;
+      const phone = (data?.phone as string | null)?.trim();
+      setFetched(phone ? { id: personId, name: [data?.first_name, data?.last_name].filter(Boolean).join(" "), phone } : null);
+    });
+    return () => { alive = false; };
+  }, [type, personId]);
+  const contact = type === "call" && fetched?.id === personId ? fetched : null;
   const fixedDeal = !!presetDeal || mode === "edit";
   const title = mode === "edit" ? "Upravit aktivitu" : mode === "next" ? "Naplánovat další aktivitu?" : "Nová aktivita";
 
@@ -225,6 +238,19 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
         <Label htmlFor="ac-note">Poznámka</Label>
         <Input id="ac-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Volitelné" />
       </div>
+
+      {type === "call" && contact && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-surface-1 p-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs text-muted-foreground">{contact.name || "Telefon"}</p>
+            <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 text-base font-medium text-accent-foreground hover:underline">
+              <Phone className="size-4" /> {contact.phone}
+            </a>
+          </div>
+          <Button type="button" variant="outline" size="sm" aria-label="Kopírovat telefonní číslo"
+            onClick={() => navigator.clipboard?.writeText(contact.phone).then(() => toast.success("Číslo zkopírováno"))}><Copy /> Kopírovat</Button>
+        </div>
+      )}
 
       {type === "meeting" && (
         <div className="rounded-lg border bg-surface-1 p-3">
