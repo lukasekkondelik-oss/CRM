@@ -236,7 +236,7 @@ function Form({ mode, members, userId, today, activity, deal: presetDeal, dealTi
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="ac-note">Poznámka</Label>
-        <Input id="ac-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Volitelné" />
+        <Textarea id="ac-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Volitelné" className="min-h-[3.5rem] max-h-40 resize-y overflow-y-auto" />
       </div>
 
       {type === "call" && contact && (
