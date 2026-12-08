@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatCZK, formatDate } from "@/lib/format";
-import { isRotting, nextState, personName, type DealVM, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
+import { isRotting, leadStageIds, nextState, personName, type DealVM, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
 import type { Stage } from "@/lib/types";
 import { Download, Kanban } from "lucide-react";
 import { toCsv } from "@/lib/csv";
@@ -62,6 +62,7 @@ export function TableView({ deals, stages, members, persons, orgs, now, today, o
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const stageMap = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
+  const leadIds = useMemo(() => leadStageIds(stages), [stages]);
   const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const personMap = useMemo(() => new Map(persons.map((p) => [p.id, p])), [persons]);
   const orgMap = useMemo(() => new Map(orgs.map((o) => [o.id, o])), [orgs]);
@@ -164,7 +165,7 @@ export function TableView({ deals, stages, members, persons, orgs, now, today, o
                   <td className="px-3 py-2.5 text-muted-foreground">{stageMap.get(d.stage_id)?.name}</td>
                   <td className="px-3 py-2.5 text-muted-foreground">{[orgId ? orgMap.get(orgId)?.name : null, person ? personName(person) : null].filter(Boolean).join(" · ") || "—"}</td>
                   <td className="px-3 py-2.5">{owner ? <span className="flex items-center gap-2"><Avatar name={owner.full_name} src={owner.avatar_url} className="size-6 text-[10px]" /><span className="hidden xl:inline">{owner.full_name}</span></span> : "—"}</td>
-                  <td className="px-3 py-2.5">{needsNextStep(d) || (isDelivering(d) && d.openActivities > 0) ? <NextStepIcon state={nextState(d, today)} due={d.nextDue} /> : "—"}</td>
+                  <td className="px-3 py-2.5">{(needsNextStep(d) && !(leadIds.has(d.stage_id) && d.openActivities === 0)) || (isDelivering(d) && d.openActivities > 0) ? <NextStepIcon state={nextState(d, today)} due={d.nextDue} /> : "—"}</td>
                   <td className="px-3 py-2.5 text-muted-foreground">{d.expected_close_date ? formatDate(d.expected_close_date) : "—"}</td>
                 </tr>
               );

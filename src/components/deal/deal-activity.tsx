@@ -41,6 +41,8 @@ function historyText(h: DealHistory): string {
 
 interface Props {
   deal: Deal;
+  /** deal je v první fázi (lead): chybějící krok není varování */
+  isLead?: boolean;
   activities: Activity[];
   setActivities: React.Dispatch<React.SetStateAction<Activity[]>>;
   notes: Note[];
@@ -51,7 +53,7 @@ interface Props {
   today: string;
 }
 
-export function DealActivity({ deal, activities, setActivities, notes, setNotes, history, members, userId, today }: Props) {
+export function DealActivity({ deal, isLead, activities, setActivities, notes, setNotes, history, members, userId, today }: Props) {
   const router = useRouter();
   const [dialog, setDialog] = useState<{ mode: "next" | "edit"; activity?: Activity } | null>(null);
   const [completing, setCompleting] = useState<Activity | null>(null);
@@ -106,7 +108,7 @@ export function DealActivity({ deal, activities, setActivities, notes, setNotes,
         <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2"><Calendar className="size-4" /> Plánováno <Badge variant="muted">{planned.length}</Badge></CardTitle></CardHeader>
         <CardContent>
           {planned.length === 0 ? (
-            <p className={cn("rounded-lg px-3 py-3 text-sm", needsNextStep(deal) ? "bg-warning-soft text-warning" : "bg-muted text-muted-foreground")}>
+            <p className={cn("rounded-lg px-3 py-3 text-sm", needsNextStep(deal) && !isLead ? "bg-warning-soft text-warning" : "bg-muted text-muted-foreground")}>
               {deal.status === "open" ? "Bez dalšího kroku – naplánuj další aktivitu níže."
                 : deal.status === "won" && deal.delivery_status === "in_progress" ? "Dodání bez dalšího kroku – naplánuj, co je potřeba udělat, nebo deal označ jako dodaný."
                 : deal.status === "won" && deal.delivery_status === "ongoing" ? "Předplatné běží. Úkoly (kontroly, reporty, prodloužení) můžeš plánovat níže kdykoli."

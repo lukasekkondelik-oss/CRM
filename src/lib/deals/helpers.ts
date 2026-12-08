@@ -24,6 +24,13 @@ export function todayInPrague(date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(date);
 }
 
+/** První fáze každé pipeline (lead). Tam se upozornění „bez dalšího kroku“ nezobrazuje: leady se importují hromadně a kroky se doplňují postupně. */
+export function leadStageIds(stages: Pick<Stage, "id" | "pipeline_id" | "position">[]): Set<string> {
+  const first = new Map<string, Pick<Stage, "id" | "position">>();
+  for (const s of stages) { const f = first.get(s.pipeline_id); if (!f || s.position < f.position) first.set(s.pipeline_id, s); }
+  return new Set([...first.values()].map((s) => s.id));
+}
+
 export type NextState = "planned" | "overdue" | "none";
 
 /** Zelená = naplánováno, červená = po termínu, žlutá = žádná další aktivita. */

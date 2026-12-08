@@ -46,10 +46,10 @@ function Kpi({ icon: Icon, label, value, hint }: { icon: typeof Wallet; label: s
   );
 }
 
-function ListCard({ title, icon: Icon, count, children, footer }: { title: string; icon: typeof Wallet; count: number; children: React.ReactNode; footer?: React.ReactNode }) {
+function ListCard({ title, icon: Icon, count, children, footer, filter }: { title: string; icon: typeof Wallet; count: number; children: React.ReactNode; footer?: React.ReactNode; filter?: React.ReactNode }) {
   return (
     <Card className="flex flex-col">
-      <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Icon className="size-4" /> {title} <Badge variant="muted">{count}</Badge></CardTitle></CardHeader>
+      <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Icon className="size-4" /> {title} <Badge variant="muted">{count}</Badge>{filter && <span className="ml-auto font-normal">{filter}</span>}</CardTitle></CardHeader>
       <CardContent className="flex-1">{children}{footer}</CardContent>
     </Card>
   );
@@ -77,8 +77,24 @@ export function DashboardView({ deals, stages, pipelines, members, activities, m
   const monthly = useMemo(() => computeMonthly(deals, f, today), [deals, f, today]);
   const conversion = useMemo(() => computeStageConversion(deals, stages, moves, pipelineId, f, today), [deals, stages, moves, pipelineId, f, today]);
   const actStats = useMemo(() => computeActivityStats(doneActivities, f, today), [doneActivities, f, today]);
-  const rotting = useMemo(() => rottingDeals(deals, stages, owner, now), [deals, stages, owner, now]);
-  const noNext = useMemo(() => dealsWithoutNextStep(deals, owner), [deals, owner]);
+  const [noNextStage, setNoNextStage] = useState("");
+  const [rottingStage, setRottingStage] = useState("");
+  const allRotting = useMemo(() => rottingDeals(deals, stages, owner, now), [deals, stages, owner, now]);
+  const allNoNext = useMemo(() => dealsWithoutNextStep(deals, owner, stages), [deals, owner, stages]);
+  const rotting = useMemo(() => (rottingStage ? allRotting.filter((r) => r.deal.stage_id === rottingStage) : allRotting), [allRotting, rottingStage]);
+  const noNext = useMemo(() => (noNextStage ? allNoNext.filter((d) => d.stage_id === noNextStage) : allNoNext), [allNoNext, noNextStage]);
+  const stageOptions = useMemo(() => {
+    const multi = pipelines.length > 1;
+    const pName = new Map(pipelines.map((p) => [p.id, p.name]));
+    return [...stages].sort((a, b) => a.pipeline_id.localeCompare(b.pipeline_id) || a.position - b.position)
+      .map((s) => ({ id: s.id, label: multi ? `${pName.get(s.pipeline_id) ?? ""}: ${s.name}` : s.name }));
+  }, [stages, pipelines]);
+  const stageSelect = (value: string, set: (v: string) => void) => (
+    <Select value={value} onChange={(e) => set(e.target.value)} className="h-8 w-40 text-xs" aria-label="Filtrovat podle fáze">
+      <option value="">Všechny fáze</option>
+      {stageOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </Select>
+  );
 
   const dealMap = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
   const stageMap = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
@@ -247,7 +263,7 @@ export function DashboardView({ deals, stages, pipelines, members, activities, m
               {todays.length > MAX && <p className="mt-2 text-xs text-muted-foreground">+ {todays.length - MAX} dalších</p>}
             </ListCard>
 
-            <ListCard title="Dealy bez dalšího kroku" icon={TriangleAlert} count={noNext.length}>
+            <ListCard title="Dealy bez dalšího kroku" icon={TriangleAlert} count={noNext.length} filter={stageSelect(noNextStage, setNoNextStage)}>
               {noNext.length === 0 ? <p className="rounded-lg bg-success-soft px-3 py-4 text-sm text-success">Každý otevřený deal má naplánovaný další krok.</p> : (
                 <ul className="divide-y">
                   {noNext.slice(0, MAX).map((d) => (
@@ -263,7 +279,7 @@ export function DashboardView({ deals, stages, pipelines, members, activities, m
               {noNext.length > MAX && <p className="mt-2 text-xs text-muted-foreground">+ {noNext.length - MAX} dalších</p>}
             </ListCard>
 
-            <ListCard title="Hnijící dealy" icon={Flame} count={rotting.length}>
+            <ListCard title="Hnijící dealy" icon={Flame} count={rotting.length} filter={stageSelect(rottingStage, setRottingStage)}>
               {rotting.length === 0 ? <p className="rounded-lg bg-success-soft px-3 py-4 text-sm text-success">Žádný deal nehnije. Pipeline se hýbe.</p> : (
                 <ul className="divide-y">
                   {rotting.slice(0, MAX).map(({ deal, stage, days }) => (

@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  isRotting, nextState, type DealVM, type Member, type OrgLite, type PersonLite,
+  isRotting, leadStageIds, nextState, type DealVM, type Member, type OrgLite, type PersonLite,
 } from "@/lib/deals/helpers";
 import { createOrgQuick, createPersonQuick, deleteDeals, insertDeal, updateDeals } from "@/lib/deals/mutations";
 import type { Deal, Label, Pipeline, Stage } from "@/lib/types";
@@ -52,6 +52,7 @@ export function PipelineView({ pipelines, pipeline, stages, initialDeals, member
   useEffect(() => { dealsRef.current = deals; });
 
   const stageMap = useMemo(() => new Map(stages.map((s) => [s.id, s])), [stages]);
+  const leadIds = useMemo(() => leadStageIds(stages), [stages]);
 
   const filtered = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
@@ -60,11 +61,11 @@ export function PipelineView({ pipelines, pipeline, stages, initialDeals, member
       if (filters.mine && d.owner_id !== currentUserId) return false;
       if (filters.owner && d.owner_id !== filters.owner) return false;
       if (filters.label && !d.labelIds.includes(filters.label)) return false;
-      if (filters.noNext && !(needsNextStep(d) && nextState(d, today) === "none")) return false;
+      if (filters.noNext && !(needsNextStep(d) && !leadIds.has(d.stage_id) && nextState(d, today) === "none")) return false;
       if (filters.rotting && !isRotting(d, stageMap.get(d.stage_id), now)) return false;
       return true;
     });
-  }, [deals, filters, currentUserId, today, now, stageMap]);
+  }, [deals, filters, currentUserId, today, now, stageMap, leadIds]);
 
   const openDeals = useMemo(() => filtered.filter((d) => d.status === "open"), [filtered]);
   const tableDeals = useMemo(() => (status === "all" ? filtered : status === "delivering" ? filtered.filter(isDelivering) : filtered.filter((d) => d.status === status)), [filtered, status]);

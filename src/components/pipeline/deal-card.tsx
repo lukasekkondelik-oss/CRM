@@ -15,11 +15,13 @@ export interface CardInfo {
   labels: Label[];
   rotting: boolean;
   state: NextState;
+  /** deal je v první fázi (lead): bez upozornění na chybějící krok */
+  lead?: boolean;
   today: string;
 }
 
 export function DealCard({ deal, info, className, ...rest }: { deal: DealVM; info: CardInfo } & React.ComponentProps<"div">) {
-  const { org, person, owner, labels, rotting, state, today } = info;
+  const { org, person, owner, labels, rotting, state, lead, today } = info;
   const NextIcon = deal.nextType ? TYPE_ICON[deal.nextType] : null;
   return (
     <div
@@ -58,7 +60,7 @@ export function DealCard({ deal, info, className, ...rest }: { deal: DealVM; inf
           {owner && <Avatar name={owner.full_name} src={owner.avatar_url} className="size-6 text-[10px]" />}
         </span>
       </div>
-      {state === "none" && deal.status === "open" && (
+      {state === "none" && !lead && deal.status === "open" && (
         <p className="mt-2 rounded-md bg-warning-soft px-2 py-1 text-[11px] font-medium text-warning">Bez dalšího kroku</p>
       )}
     </div>

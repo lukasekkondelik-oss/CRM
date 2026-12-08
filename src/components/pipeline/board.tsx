@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatCZK } from "@/lib/format";
-import { isRotting, nextState, personName, positionBetween, type DealVM, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
+import { isRotting, leadStageIds, nextState, personName, positionBetween, type DealVM, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
 import type { Label, Stage } from "@/lib/types";
 import { DealCard, type CardInfo } from "./deal-card";
 import { QuickAdd } from "./quick-add";
@@ -69,6 +69,7 @@ export function Board(props: Props) {
   const cols = dragCols ?? baseCols;
 
   // Info o kartách se počítá jen při změně dat – během tahu zůstává stabilní a memoizované karty se nerenderují znovu.
+  const leadIds = useMemo(() => leadStageIds(stages), [stages]);
   const infoMap = useMemo(() => {
     const infoFor = (d: DealVM): CardInfo => {
     const person = d.person_id ? personMap.get(d.person_id) : undefined;
@@ -80,11 +81,12 @@ export function Board(props: Props) {
       labels: d.labelIds.map((id) => labelMap.get(id)).filter((l): l is Label => !!l),
       rotting: isRotting(d, stageMap.get(d.stage_id), now),
       state: nextState(d, today),
+      lead: leadIds.has(d.stage_id),
       today,
     };
     };
     return new Map(deals.map((d) => [d.id, infoFor(d)]));
-  }, [deals, personMap, orgMap, memberMap, labelMap, stageMap, now, today]);
+  }, [deals, personMap, orgMap, memberMap, labelMap, stageMap, leadIds, now, today]);
 
   const openDeal = useCallback((id: string) => { if (!justDragged.current) router.push(`/dealy/${id}`); }, [router]);
 

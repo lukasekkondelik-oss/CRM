@@ -137,8 +137,17 @@ export function rottingDeals(deals: DDeal[], stages: DStage[], owner: string, no
     .sort((a, b) => b.days - a.days);
 }
 
-export const dealsWithoutNextStep = (deals: DDeal[], owner: string) =>
-  deals.filter((d) => (d.status === "open" || (d.status === "won" && d.delivery_status === "in_progress")) && d.openActivities === 0 && byOwner(d, owner)).sort((a, b) => b.value - a.value);
+/** Deal v první fázi pipeline (lead) upozornění na chybějící krok nedostává. */
+export function leadStageSet(stages: DStage[]): Set<string> {
+  const first = new Map<string, DStage>();
+  for (const s of stages) { const f = first.get(s.pipeline_id); if (!f || s.position < f.position) first.set(s.pipeline_id, s); }
+  return new Set([...first.values()].map((s) => s.id));
+}
+
+export const dealsWithoutNextStep = (deals: DDeal[], owner: string, stages: DStage[] = []) => {
+  const lead = leadStageSet(stages);
+  return deals.filter((d) => !(d.status === "open" && lead.has(d.stage_id)) && (d.status === "open" || (d.status === "won" && d.delivery_status === "in_progress")) && d.openActivities === 0 && byOwner(d, owner)).sort((a, b) => b.value - a.value);
+};
 
 // ---------------------------------------------------------------------------
 // Konverze mezi fázemi a statistiky hovorů / schůzek

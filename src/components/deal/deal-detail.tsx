@@ -16,7 +16,7 @@ import { Select } from "@/components/ui/select";
 import { LostDialog } from "@/components/pipeline/lost-dialog";
 import { createClient } from "@/lib/supabase/client";
 import { createLabelQuick, createOrgQuick, createPersonQuick, deleteDeals, updateDeals } from "@/lib/deals/mutations";
-import { daysInStage, isRotting, personName, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
+import { daysInStage, isRotting, leadStageIds, personName, type Member, type OrgLite, type PersonLite } from "@/lib/deals/helpers";
 import { formatCZK, formatDate } from "@/lib/format";
 import type { Activity, CrmEmail, Deal, DealHistory, Label, Note, Pipeline, Stage } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -288,7 +288,7 @@ export function DealDetail({ data, now, today }: { data: Data; now: number; toda
         </Card>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <DealActivity deal={deal} activities={activities} setActivities={setActivities} notes={notes} setNotes={setNotes}
+          <DealActivity deal={deal} isLead={leadStageIds(stages).has(deal.stage_id)} activities={activities} setActivities={setActivities} notes={notes} setNotes={setNotes}
           history={history} members={members} userId={userId} today={today} />
           <EmailList emails={data.emails} userId={userId} />
         </div>

@@ -46,7 +46,7 @@ export async function getOverview(ctx: Ctx, ownerFilter?: string) {
       stages: computeStageConversion(deals, stages, moves, p.id, { period: "year", owner }, today).map((r) => ({ stage: r.name, reached: r.reached, percent_of_previous: r.fromPrev, percent_of_first: r.fromStart })),
     })),
     activity_stats_this_month: (({ calls, meetings, emails, tasks, callToMeetingPct, callsPerMeeting }) => ({ calls, meetings, emails, tasks, call_to_meeting_percent: callToMeetingPct, calls_per_meeting: callsPerMeeting }))(computeActivityStats(doneActs, { period: "month", owner }, today)),
-    deals_without_next_step: dealsWithoutNextStep(deals, owner).slice(0, 15).map(brief),
+    deals_without_next_step: dealsWithoutNextStep(deals, owner, stages).slice(0, 15).map(brief),
     rotting_deals: rottingDeals(deals, stages, owner, now).slice(0, 15).map((r) => ({ ...brief(r.deal), days_in_stage: r.days, limit_days: r.stage?.rotting_days ?? null })),
   };
 }
