@@ -100,6 +100,20 @@ export const activityCreate = z.object({
 });
 export const activityUpdate = z.object({ subject: text(300).min(1).optional(), ...activityFields })
   .refine((v) => Object.keys(v).length > 0, "Zadej aspoň jedno pole ke změně.");
+/** Hromadné přesunutí nedokončených aktivit na jiný den (např. nestihnuté z pondělí). */
+export const activityReschedule = z.object({
+  to_date: isoDate,
+  /** jen aktivity s tímto termínem */
+  from_date: isoDate.optional(),
+  /** všechny nedokončené aktivity po termínu (před dneškem) */
+  overdue: z.boolean().optional(),
+  /** konkrétní aktivity */
+  ids: z.array(id).min(1).max(200).optional(),
+  assigned_to: z.union([id, z.literal("me")]).optional(),
+  type: activityType.optional(), deal_id: id.optional(),
+  /** náhled: nic nezmění, jen vrátí, co by se přesunulo */
+  dry_run: z.boolean().optional(),
+}).refine((v) => v.from_date || v.overdue || v.ids, "Zadej, co přesunout: from_date, overdue nebo ids.");
 export const activityComplete = z.object({
   /** výsledek hovoru / schůzky (co se řeklo, jak to dopadlo) */
   result: text(5000).optional(),

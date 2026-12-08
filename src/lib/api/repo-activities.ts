@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { addDays, weekStart } from "@/lib/dates";
 import { ApiError, notFound } from "./errors";
 import { emptyToNull, me, must, TODAY, type Ctx, type Row } from "./repo-core";
-import type { activityComplete, activityCreate, activityListQuery, activityUpdate, noteCreate, noteListQuery } from "./schemas";
+import type { activityComplete, activityCreate, activityListQuery, activityReschedule, activityUpdate, noteCreate, noteListQuery } from "./schemas";
 
 const COLS = "id, type, subject, note, result, due_date, due_time, duration_min, done, done_at, deal_id, person_id, organization_id, assigned_to, created_at";
 
@@ -50,6 +50,34 @@ export async function updateActivity(ctx: Ctx, id: string, patch: z.infer<typeof
   const rows = must(await ctx.db.from("activities").update(patch).eq("workspace_id", ctx.workspaceId).eq("id", id).select(COLS)) as Row[];
   if (!rows[0]) throw notFound("Aktivita");
   return rows[0];
+}
+
+const RESCHEDULE_MAX = 500;
+
+/**
+ * Hromadně přesune nedokončené aktivity na jiný den (čas zůstává). Aktivity s událostí v Google Kalendáři se přeskočí,
+ * aby se nerozešel kalendář s CRM; přesouvají se ručně v detailu aktivity.
+ */
+export async function rescheduleActivities(ctx: Ctx, input: z.infer<typeof activityReschedule>) {
+  const today = TODAY();
+  let query = ctx.db.from("activities").select("id, subject, due_date, due_time, google_event_id").eq("workspace_id", ctx.workspaceId).eq("done", false);
+  if (input.ids) query = query.in("id", input.ids);
+  if (input.from_date) query = query.eq("due_date", input.from_date);
+  if (input.overdue) query = query.lt("due_date", today);
+  const who = me(ctx, input.assigned_to ?? (input.ids ? undefined : "me"));
+  if (who) query = query.eq("assigned_to", who);
+  if (input.type) query = query.eq("type", input.type);
+  if (input.deal_id) query = query.eq("deal_id", input.deal_id);
+  const found = must(await query.order("due_date").order("due_time").limit(RESCHEDULE_MAX + 1)) as Row[];
+  if (found.length > RESCHEDULE_MAX) throw new ApiError(422, "too_many", `Vybráno víc než ${RESCHEDULE_MAX} aktivit. Zúžit výběr (from_date, type, deal_id).`);
+  const withEvent = found.filter((a) => a.google_event_id);
+  const movable = found.filter((a) => !a.google_event_id && a.due_date !== input.to_date);
+  const brief = (a: Row) => ({ id: a.id, subject: a.subject, from: a.due_date, time: a.due_time });
+  if (input.dry_run || movable.length === 0) {
+    return { dry_run: !!input.dry_run, to_date: input.to_date, moved: 0, would_move: movable.length, skipped_calendar_events: withEvent.length, items: movable.map(brief) };
+  }
+  const updated = must(await ctx.db.from("activities").update({ due_date: input.to_date }).eq("workspace_id", ctx.workspaceId).eq("done", false).in("id", movable.map((a) => a.id)).select("id")) as Row[];
+  return { dry_run: false, to_date: input.to_date, moved: updated.length, skipped_calendar_events: withEvent.length, items: movable.map(brief) };
 }
 
 /** Dokončí aktivitu; volitelně hned naplánuje další krok na stejný deal (workflow „vždy další krok“). */

@@ -181,7 +181,7 @@ try {
   r = await call('GET', '/api/mcp', F); ok(r.s === 405, 'MCP GET → 405');
   r = await mcp({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } } }); ok(r.s === 200 && r.j.result.protocolVersion === '2025-03-26' && r.j.result.serverInfo.name === 'nexdeals' && r.j.result.capabilities.tools && /další krok/.test(r.j.result.instructions), 'MCP initialize');
   r = await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' }); ok(r.s === 202, 'MCP notifikace → 202');
-  r = await mcp({ jsonrpc: '2.0', id: 2, method: 'tools/list' }); const tools = r.j.result.tools; ok(tools.length === 18 && tools.every((t) => t.name && t.description && t.inputSchema.type === 'object'), `MCP tools/list: ${tools.length} nástrojů s JSON schématem`);
+  r = await mcp({ jsonrpc: '2.0', id: 2, method: 'tools/list' }); const tools = r.j.result.tools; ok(tools.length === 20 && tools.every((t) => t.name && t.description && t.inputSchema.type === 'object'), `MCP tools/list: ${tools.length} nástrojů s JSON schématem`);
   ok(!tools.some((t) => /delete|remove|smaz/i.test(t.name)), 'žádný nástroj pro mazání');
   const cd = tools.find((t) => t.name === 'create_deal'); ok(cd.inputSchema.required.includes('title') && cd.inputSchema.properties.organization_name, 'schéma create_deal: povinný title, organization_name');
   const callTool = (name, args, key = keys.mcp) => mcp({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } }, key);
@@ -190,6 +190,20 @@ try {
   r = await callTool('search_deals', { q: 'claud' }); ok(JSON.parse(r.j.result.content[0].text).total === 1, 'tool search_deals');
   r = await callTool('create_activity', { subject: 'První krok', type: 'call', deal_id: mdeal.id, due_date: '2030-03-01' }); const mact = JSON.parse(r.j.result.content[0].text); ok(!r.j.result.isError && mact.deal_id === mdeal.id, 'tool create_activity');
   r = await callTool('complete_activity', { id: mact.id, next_subject: 'Druhý krok', next_due_date: '2030-03-10' }); ok(JSON.parse(r.j.result.content[0].text).next_activity.subject === 'Druhý krok', 'tool complete_activity s next_subject');
+  // hromadný přesun aktivit
+  const rs1r = await callTool('create_activity', { subject: 'Přesun A', type: 'call', due_date: '2030-04-01' }); const rs1 = JSON.parse(rs1r.j.result.content[0].text);
+  const rs2 = JSON.parse((await callTool('create_activity', { subject: 'Přesun B', type: 'task', due_date: '2030-04-01' })).j.result.content[0].text);
+  r = await callTool('reschedule_activities', { from_date: '2030-04-01', to_date: '2030-04-05', dry_run: true }); let rr = JSON.parse(r.j.result.content[0].text);
+  ok(rr.dry_run === true && rr.would_move === 2 && rr.moved === 0, 'reschedule_activities dry_run: náhled bez změny');
+  r = await api('GET', `/activities?from=2030-04-01&to=2030-04-01`, F); ok(r.j.data.items.length === 2, 'po dry_run jsou aktivity pořád na původním dni');
+  r = await callTool('reschedule_activities', { from_date: '2030-04-01', to_date: '2030-04-05' }); rr = JSON.parse(r.j.result.content[0].text);
+  ok(rr.moved === 2 && rr.items.length === 2, 'reschedule_activities: přesunuto 2 aktivity');
+  r = await api('GET', `/activities?from=2030-04-05&to=2030-04-05`, F); ok(r.j.data.items.length === 2 && r.j.data.items.every((a) => a.due_date === '2030-04-05'), 'aktivity jsou na novém dni');
+  r = await callTool('reschedule_activities', { ids: [rs1.id], to_date: '2030-04-09' }); ok(JSON.parse(r.j.result.content[0].text).moved === 1, 'reschedule_activities podle ids');
+  r = await callTool('reschedule_activities', { to_date: '2030-04-09' }); ok(r.j.result.isError === true, 'reschedule_activities bez výběru → chyba');
+  r = await callTool('update_activity', { id: rs2.id, due_date: '2030-04-12', due_time: '09:30' }); const up = JSON.parse(r.j.result.content[0].text); ok(up.due_date === '2030-04-12' && up.due_time.startsWith('09:30'), 'tool update_activity: termín a čas');
+  r = await api('POST', '/activities/reschedule', F, { overdue: true, to_date: '2030-05-01', dry_run: true }); ok(r.s === 200 && r.j.data.dry_run === true, 'REST POST /activities/reschedule (dry_run)');
+  r = await api('POST', '/activities/reschedule', F, { to_date: '2030-05-01' }); ok(r.s === 400, 'REST reschedule bez výběru → 400');
   r = await callTool('move_deal', { id: mdeal.id, stage_name: 'Schůzka' }); ok(JSON.parse(r.j.result.content[0].text).stage_name === 'Schůzka', 'tool move_deal');
   r = await callTool('close_deal', { id: mdeal.id, status: 'lost' }); ok(r.j.result.isError === true && /lost_reason/.test(r.j.result.content[0].text), 'tool close_deal bez důvodu → isError');
   r = await callTool('close_deal', { id: mdeal.id, status: 'lost', lost_reason: 'Cena' }); ok(!r.j.result.isError, 'tool close_deal s důvodem');

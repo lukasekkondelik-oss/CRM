@@ -39,6 +39,7 @@ export const ENDPOINTS: Endpoint[] = [
   { method: "post", path: "/activities", summary: "Naplánovat aktivitu", scope: "write", tag: "Aktivity", body: S.activityCreate, created: true },
   { method: "patch", path: "/activities/{id}", summary: "Upravit aktivitu", scope: "write", tag: "Aktivity", body: S.activityUpdate },
   { method: "delete", path: "/activities/{id}", summary: "Smazat aktivitu", scope: "write", tag: "Aktivity" },
+  { method: "post", path: "/activities/reschedule", summary: "Hromadně přesunout nedokončené aktivity na jiný den (from_date / overdue / ids, dry_run = náhled)", scope: "write", tag: "Aktivity", body: S.activityReschedule },
   { method: "post", path: "/activities/{id}/complete", summary: "Dokončit aktivitu; volitelně rovnou naplánovat další krok (next)", scope: "write", tag: "Aktivity", body: S.activityComplete },
   { method: "get", path: "/notes", summary: "Poznámky k dealu / osobě / firmě", scope: "read", tag: "Poznámky", query: S.noteListQuery },
   { method: "post", path: "/notes", summary: "Přidat poznámku", scope: "write", tag: "Poznámky", body: S.noteCreate, created: true },

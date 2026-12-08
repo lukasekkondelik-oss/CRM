@@ -2,12 +2,12 @@ import "server-only";
 import { z } from "zod";
 import type { Ctx } from "./repo-core";
 import { listMembers, listPipelines } from "./repo-core";
-import { completeActivity, createActivity, createNote, listActivities } from "./repo-activities";
+import { completeActivity, createActivity, createNote, listActivities, rescheduleActivities, updateActivity } from "./repo-activities";
 import { createOrg, createPerson, getOrg, getPerson, labelIdByName, listOrgs, listPersons, resolveLabelNames, setOrgLabels, setPersonLabels } from "./repo-contacts";
 import { createDeal, getDeal, listDeals, moveDeal, setDealStatus, updateDeal } from "./repo-deals";
 import { getOverview } from "./repo-overview";
 import { ApiError } from "./errors";
-import { activityType, dealListQuery, deliveryStatus, id, isoDate, isoTime, orgCreate, personCreate } from "./schemas";
+import { activityReschedule, activityType, activityUpdate, dealListQuery, deliveryStatus, id, isoDate, isoTime, orgCreate, personCreate } from "./schemas";
 import { nameKey } from "@/lib/import";
 
 export interface McpTool {
@@ -111,6 +111,12 @@ export const MCP_TOOLS: McpTool[] = [
   tool({ name: "create_activity", description: "Naplánuje aktivitu (u dealu se osoba a firma doplní z dealu; přiřazeno mně, pokud neřekneš jinak).", write: true,
     schema: z.object({ subject: z.string().min(1), type: activityType.optional(), due_date: isoDate.optional(), due_time: isoTime.optional(), deal_id: id.optional(), note: z.string().optional() }),
     run: (ctx, a) => createActivity(ctx, a) }),
+  tool({ name: "update_activity", description: "Upraví jednu aktivitu: termín (due_date, due_time), předmět, poznámku, typ nebo přiřazení. Pro přesun mnoha aktivit najednou použij reschedule_activities.", write: true,
+    schema: z.object({ id, subject: z.string().min(1).optional(), type: activityType.optional(), due_date: isoDate.nullable().optional(), due_time: isoTime.nullable().optional(), note: z.string().nullable().optional(), assigned_to: id.nullable().optional() }),
+    run: (ctx, a) => { const { id: aid, ...patch } = a; return updateActivity(ctx, aid, activityUpdate.parse(patch)); } }),
+  tool({ name: "reschedule_activities", description: "Hromadně přesune nedokončené aktivity na jiný den, čas zůstane. Např. nestihnuté z pondělí na dnešek: from_date=pondělí, to_date=dnes; nebo všechny po termínu: overdue=true. Výchozí jsou moje aktivity. Nejdřív zavolej s dry_run=true a ukaž uživateli, co se přesune. Aktivity s událostí v Google Kalendáři se přeskočí (vrátí se jejich počet).", write: true,
+    schema: z.object({ to_date: isoDate.describe("Nový den (YYYY-MM-DD)"), from_date: isoDate.optional().describe("Jen aktivity s tímto termínem"), overdue: z.boolean().optional().describe("Všechny nedokončené po termínu"), ids: z.array(id).max(200).optional(), mine: z.boolean().optional().describe("Jen moje (výchozí true)"), type: activityType.optional(), deal_id: id.optional(), dry_run: z.boolean().optional().describe("Jen náhled, nic nezmění") }),
+    run: (ctx, a) => rescheduleActivities(ctx, activityReschedule.parse({ to_date: a.to_date, from_date: a.from_date, overdue: a.overdue, ids: a.ids, type: a.type, deal_id: a.deal_id, dry_run: a.dry_run, assigned_to: a.mine === false ? undefined : (a.ids ? undefined : "me") })) }),
   tool({ name: "complete_activity", description: "Označí aktivitu jako hotovou. U hovoru a schůzky uveď result (výsledek: co se řeklo, jak to dopadlo). Pokud uvedeš next_subject, rovnou naplánuje navazující krok na stejný deal (doporučeno).", write: true,
     schema: z.object({ id, result: z.string().optional().describe("Výsledek hovoru / schůzky"), next_subject: z.string().optional(), next_type: activityType.optional(), next_due_date: isoDate.optional() }),
     run: (ctx, a) => completeActivity(ctx, a.id, { result: a.result, next: a.next_subject ? { subject: a.next_subject, type: a.next_type, due_date: a.next_due_date } : undefined }) }),
