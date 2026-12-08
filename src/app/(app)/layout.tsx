@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { GoogleProvider } from "@/components/google/google-context";
 import { createClient } from "@/lib/supabase/server";
-import { todayInPrague } from "@/lib/deals/helpers";
+import { leadStageIds, todayInPrague } from "@/lib/deals/helpers";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -25,6 +25,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from("google_connections").select("google_email").eq("user_id", user.id).maybeSingle(),
   ]);
 
+  // Odznak u „Leady“: otevřené dealy v první fázi pipeline
+  const { data: stageRows } = await supabase.from("stages").select("id, pipeline_id, position");
+  const leadIds = [...leadStageIds(stageRows ?? [])];
+  const leadRes = leadIds.length ? await supabase.from("deals").select("id", { count: "exact", head: true }).eq("status", "open").in("stage_id", leadIds) : null;
+
   const workspace = Array.isArray(profile.workspaces) ? profile.workspaces[0] : profile.workspaces;
 
   return (
@@ -38,6 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       workspaceName={workspace?.name ?? "Workspace"}
       activityBadge={{ today: todayRes.count ?? 0, overdue: overdueRes.count ?? 0 }}
       deliveryCount={deliveryRes.count ?? 0}
+      leadCount={leadRes?.count ?? 0}
     >
       <GoogleProvider value={{ connected: !!googleRes.data, email: googleRes.data?.google_email ?? null }}>{children}</GoogleProvider>
     </AppShell>
