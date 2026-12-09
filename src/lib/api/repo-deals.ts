@@ -4,6 +4,7 @@ import { ApiError, notFound } from "./errors";
 import { byIds, chunks, emptyToNull, me, must, personName, resolveOrg, resolvePerson, resolveStage, searchWords, listPipelines, type Ctx, type Row } from "./repo-core";
 import type { dealCreate, dealListQuery, dealMove, dealStatus, dealUpdate } from "./schemas";
 import { calendarDaysSince } from "../days.ts";
+import { leadStageSet } from "../dashboard.ts";
 
 const COLS = "id, title, value, currency, status, pipeline_id, stage_id, person_id, organization_id, owner_id, expected_close_date, lost_reason, won_at, lost_at, delivery_status, delivery_ends_on, delivered_at, notion_url, stage_changed_at, position, created_at, updated_at";
 
@@ -23,6 +24,7 @@ async function decorate(ctx: Ctx, rows: DealRow[]) {
     Promise.all(chunks(rows.map((r) => r.id)).map((c) => ctx.db.from("activities").select("deal_id, subject, type, due_date, due_time").eq("workspace_id", ctx.workspaceId).eq("done", false).in("deal_id", c)))
       .then((rs) => rs.flatMap((r) => must(r) as { deal_id: string; subject: string; type: string; due_date: string | null; due_time: string | null }[])),
   ]);
+  const lead = leadStageSet(pipes.flatMap((p) => p.stages));
   const stage = new Map(pipes.flatMap((p) => p.stages.map((s) => [s.id, { ...s, pipeline: p.name }] as const)));
   const person = new Map(people.map((p) => [p.id, p]));
   const org = new Map(orgs.map((o) => [o.id, o.name]));
@@ -47,7 +49,7 @@ async function decorate(ctx: Ctx, rows: DealRow[]) {
       organization_name: r.organization_id ? org.get(r.organization_id) ?? null : null,
       owner_name: r.owner_id ? member.get(r.owner_id) ?? null : null,
       days_in_stage: days,
-      rotting: r.status === "open" && !!st?.rotting_days && days > st.rotting_days,
+      rotting: r.status === "open" && !lead.has(r.stage_id) && !!st?.rotting_days && days > st.rotting_days,
       open_activities: n?.count ?? 0,
       next_activity: n?.first ? { subject: n.first.subject, type: n.first.type, due_date: n.first.due_date, due_time: n.first.due_time } : null,
     };

@@ -130,8 +130,9 @@ export const daysInStageAt = (d: Pick<DDeal, "stage_changed_at">, now: number) =
 
 export function rottingDeals(deals: DDeal[], stages: DStage[], owner: string, now: number) {
   const st = new Map(stages.map((s) => [s.id, s]));
+  const lead = leadStageSet(stages); // leady (první fáze) nehnijí
   return deals
-    .filter((d) => d.status === "open" && byOwner(d, owner))
+    .filter((d) => d.status === "open" && !lead.has(d.stage_id) && byOwner(d, owner))
     .map((d) => ({ deal: d, stage: st.get(d.stage_id), days: daysInStageAt(d, now) }))
     .filter((x) => x.stage?.rotting_days && x.days > x.stage.rotting_days)
     .sort((a, b) => b.days - a.days);

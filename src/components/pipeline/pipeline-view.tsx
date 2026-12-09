@@ -62,7 +62,7 @@ export function PipelineView({ pipelines, pipeline, stages, initialDeals, member
       if (filters.owner && d.owner_id !== filters.owner) return false;
       if (filters.label && !d.labelIds.includes(filters.label)) return false;
       if (filters.noNext && !(needsNextStep(d) && !leadIds.has(d.stage_id) && nextState(d, today) === "none")) return false;
-      if (filters.rotting && !isRotting(d, stageMap.get(d.stage_id), now)) return false;
+      if (filters.rotting && !isRotting(d, stageMap.get(d.stage_id), now, leadIds.has(d.stage_id))) return false;
       return true;
     });
   }, [deals, filters, currentUserId, today, now, stageMap, leadIds]);

@@ -41,8 +41,13 @@ m = computeMonthly(deals, { period: "year", owner: "" }, today); assert.equal(m[
 // období
 assert.equal(periodStart("3m", "2026-01-15"), "2025-11-01"); assert.equal(periodStart("6m", today), "2026-06-01"); assert.equal(periodStart("all", today), null);
 // rotting + bez kroku
-const r = rottingDeals(deals, stages, "", now); assert.equal(r.length, 1); assert.equal(r[0].deal.value, 700); assert.ok(r[0].days >= 48);
+// leady (první fáze) nehnijí, deal v další fázi ano
+assert.equal(rottingDeals(deals, stages, "", now).length, 0);
+const r = rottingDeals([...deals, d({ stage_id: "s2", stage_changed_at: "2026-10-01T10:00:00Z", value: 800 })], stages, "", now); assert.equal(r.length, 1); assert.equal(r[0].deal.value, 800); assert.ok(r[0].days >= 48);
 assert.equal(dealsWithoutNextStep(deals, "").length, 1); assert.equal(dealsWithoutNextStep(deals, "")[0].value, 9000);
+// s fázemi se lead (první fáze) z „bez dalšího kroku“ vynechá
+assert.equal(dealsWithoutNextStep(deals, "", stages).length, 0);
+assert.equal(dealsWithoutNextStep([...deals, d({ stage_id: "s2", openActivities: 0, value: 42 })], "", stages)[0].value, 42);
 // vyhraný deal v realizaci bez kroku se hlídá, předplatné a dodaný ne
 const won = (id: string, delivery: string | null): DDeal => ({ id, title: id, value: 1, status: "won", stage_id: "s1", pipeline_id: "p", owner_id: null, won_at: "2026-11-01T00:00:00Z", lost_at: null, stage_changed_at: "2026-11-01T00:00:00Z", openActivities: 0, delivery_status: delivery });
 const withDelivery = [...deals, won("w1", "in_progress"), won("w2", "ongoing"), won("w3", "done")];

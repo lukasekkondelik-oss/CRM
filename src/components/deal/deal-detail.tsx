@@ -71,7 +71,7 @@ export function DealDetail({ data, now, today }: { data: Data; now: number; toda
 
   const stage = stages.find((s) => s.id === deal.stage_id);
   const stageIdx = stages.findIndex((s) => s.id === deal.stage_id);
-  const rotting = isRotting(deal, stage, now);
+  const rotting = isRotting(deal, stage, now, leadStageIds(stages).has(deal.stage_id));
   const open = deal.status === "open";
 
   async function refreshHistory() {

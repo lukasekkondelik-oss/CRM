@@ -149,7 +149,7 @@ export function TableView({ deals, stages, members, persons, orgs, now, today, o
               const person = d.person_id ? personMap.get(d.person_id) : undefined;
               const orgId = d.organization_id ?? person?.organization_id;
               const owner = d.owner_id ? memberMap.get(d.owner_id) : undefined;
-              const rotting = isRotting(d, stageMap.get(d.stage_id), now);
+              const rotting = isRotting(d, stageMap.get(d.stage_id), now, leadIds.has(d.stage_id));
               return (
                 <tr key={d.id} className={cn("hover:bg-muted/40", selected.has(d.id) && "bg-accent/40")}>
                   <td className="px-3"><input type="checkbox" aria-label={`Vybrat ${d.title}`} checked={selected.has(d.id)} onChange={() => toggle(d.id)} /></td>

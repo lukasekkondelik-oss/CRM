@@ -79,7 +79,7 @@ export function Board(props: Props) {
       person: person ? personName(person) : undefined,
       owner: d.owner_id ? memberMap.get(d.owner_id) : undefined,
       labels: d.labelIds.map((id) => labelMap.get(id)).filter((l): l is Label => !!l),
-      rotting: isRotting(d, stageMap.get(d.stage_id), now),
+      rotting: isRotting(d, stageMap.get(d.stage_id), now, leadIds.has(d.stage_id)),
       state: nextState(d, today),
       lead: leadIds.has(d.stage_id),
       today,

@@ -44,9 +44,9 @@ export function daysInStage(d: Pick<Deal, "stage_changed_at">, now: number): num
   return calendarDaysSince(d.stage_changed_at, now);
 }
 
-/** Otevřený deal je ve fázi déle než rotting_days. */
-export function isRotting(d: Deal, stage: Stage | undefined, now: number): boolean {
-  if (d.status !== "open" || !stage?.rotting_days) return false;
+/** Otevřený deal je ve fázi déle než rotting_days. Leady (první fáze) nehnijí. */
+export function isRotting(d: Deal, stage: Stage | undefined, now: number, isLead = false): boolean {
+  if (isLead || d.status !== "open" || !stage?.rotting_days) return false;
   return daysInStage(d, now) > stage.rotting_days;
 }
 
