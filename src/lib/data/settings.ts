@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "./paged";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminConfigured } from "@/lib/supabase/admin";
 import { googleEnv } from "@/lib/google/server";
@@ -25,16 +26,16 @@ export async function loadSettings() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [meRes, membersRes, pipelinesRes, stagesRes, dealsRes, labelsRes, dealLabelsRes, personLabelsRes, orgLabelsRes, invitesRes, apiKeysRes, grantsRes, clientsRes, googleConnRes, emailsCountRes] = await Promise.all([
+  const [meRes, membersRes, pipelinesRes, stagesRes, dealRows, labelsRes, dealLabelRows, personLabelRows, orgLabelRows, invitesRes, apiKeysRes, grantsRes, clientsRes, googleConnRes, emailsCountRes] = await Promise.all([
     supabase.from("profiles").select("*, workspaces(id, name)").eq("id", user.id).maybeSingle(),
     supabase.from("profiles").select("*").order("full_name"),
     supabase.from("pipelines").select("id, workspace_id, name, position").order("position"),
     supabase.from("stages").select("*").order("position"),
-    supabase.from("deals").select("stage_id").limit(20000),
+    fetchAll<{ stage_id: string }>((f, t) => supabase.from("deals").select("stage_id").order("id").range(f, t)),
     supabase.from("labels").select("*").order("name"),
-    supabase.from("deal_labels").select("label_id").limit(50000),
-    supabase.from("person_labels").select("label_id").limit(50000),
-    supabase.from("organization_labels").select("label_id").limit(50000),
+    fetchAll<{ label_id: string }>((f, t) => supabase.from("deal_labels").select("label_id").order("deal_id").order("label_id").range(f, t)),
+    fetchAll<{ label_id: string }>((f, t) => supabase.from("person_labels").select("label_id").order("person_id").order("label_id").range(f, t)),
+    fetchAll<{ label_id: string }>((f, t) => supabase.from("organization_labels").select("label_id").order("organization_id").order("label_id").range(f, t)),
     supabase.from("invitations").select("*").is("accepted_at", null).order("created_at", { ascending: false }),
     supabase.from("api_keys").select("id, name, key_prefix, scopes, created_at, last_used_at, expires_at, revoked_at").order("created_at", { ascending: false }),
     supabase.from("oauth_tokens").select("id, client_id, scopes, created_at, last_used_at, revoked_at, refresh_expires_at").order("created_at", { ascending: false }),
@@ -48,9 +49,9 @@ export async function loadSettings() {
   const ws = Array.isArray(me.workspaces) ? me.workspaces[0] : me.workspaces;
 
   const dealsByStage: Record<string, number> = {};
-  for (const d of dealsRes.data ?? []) dealsByStage[d.stage_id] = (dealsByStage[d.stage_id] ?? 0) + 1;
+  for (const d of dealRows) dealsByStage[d.stage_id] = (dealsByStage[d.stage_id] ?? 0) + 1;
   const labelUsage: Record<string, number> = {};
-  for (const l of [...(dealLabelsRes.data ?? []), ...(personLabelsRes.data ?? []), ...(orgLabelsRes.data ?? [])]) labelUsage[l.label_id] = (labelUsage[l.label_id] ?? 0) + 1;
+  for (const l of [...dealLabelRows, ...personLabelRows, ...orgLabelRows]) labelUsage[l.label_id] = (labelUsage[l.label_id] ?? 0) + 1;
 
   return {
     userId: user.id,

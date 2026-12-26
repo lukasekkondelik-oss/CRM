@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { DealVM, Member, OrgLite, PersonLite } from "@/lib/deals/helpers";
+import { fetchAll } from "./paged";
 import type { ActivityType, Deal, Label, Pipeline, Stage } from "@/lib/types";
 
 const LIMIT = 5000;
@@ -30,20 +31,20 @@ export async function loadPipelineData(requestedPipelineId?: string) {
   const pipeline = pipelines.find((p) => p.id === requestedPipelineId) ?? pipelines[0] ?? null;
   if (!pipeline || !user) return null;
 
-  const [stagesRes, dealsRes, dealLabelsRes, activitiesRes] = await Promise.all([
+  const [stagesRes, dealRows, dealLabelRows, activityRows] = await Promise.all([
     supabase.from("stages").select("*").eq("pipeline_id", pipeline.id).order("position"),
-    supabase.from("deals").select("*").eq("pipeline_id", pipeline.id).order("position").limit(LIMIT),
-    supabase.from("deal_labels").select("deal_id, label_id").limit(LIMIT * 4),
-    supabase.from("activities").select("deal_id, due_date, due_time, subject, type").eq("done", false).not("deal_id", "is", null).limit(LIMIT * 4),
+    fetchAll<Deal>((f, t) => supabase.from("deals").select("*").eq("pipeline_id", pipeline.id).order("position").order("id").range(f, t), LIMIT * 10),
+    fetchAll<{ deal_id: string; label_id: string }>((f, t) => supabase.from("deal_labels").select("deal_id, label_id").order("deal_id").order("label_id").range(f, t)),
+    fetchAll<{ deal_id: string; due_date: string | null; due_time: string | null; subject: string | null; type: ActivityType | null }>((f, t) => supabase.from("activities").select("deal_id, due_date, due_time, subject, type").eq("done", false).not("deal_id", "is", null).order("id").range(f, t)),
   ]);
 
   const labelsByDeal = new Map<string, string[]>();
-  for (const dl of dealLabelsRes.data ?? []) {
+  for (const dl of dealLabelRows) {
     labelsByDeal.set(dl.deal_id, [...(labelsByDeal.get(dl.deal_id) ?? []), dl.label_id]);
   }
   type Next = { count: number; due: string | null; time: string; subject: string | null; type: ActivityType | null };
   const act = new Map<string, Next>();
-  for (const a of activitiesRes.data ?? []) {
+  for (const a of activityRows) {
     const cur = act.get(a.deal_id) ?? { count: 0, due: null, time: "", subject: null, type: null };
     cur.count += 1;
     // nejbližší termín; aktivity bez termínu jdou až za ty s termínem
@@ -52,7 +53,7 @@ export async function loadPipelineData(requestedPipelineId?: string) {
     act.set(a.deal_id, cur);
   }
 
-  const deals: DealVM[] = ((dealsRes.data ?? []) as Deal[]).map((d) => ({
+  const deals: DealVM[] = dealRows.map((d) => ({
     ...d,
     value: Number(d.value),
     labelIds: labelsByDeal.get(d.id) ?? [],

@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "./paged";
 import { createClient } from "@/lib/supabase/server";
 import type { Member, PersonLite } from "@/lib/deals/helpers";
 import type { Activity } from "@/lib/types";
@@ -20,14 +21,14 @@ export async function loadActivitiesPage() {
   if (!user) return null;
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
-  const [openRes, doneRes, membersRes] = await Promise.all([
-    supabase.from("activities").select("*").eq("done", false)
-      .order("due_date", { nullsFirst: false }).order("due_time", { nullsFirst: false }).limit(2000),
+  const [openRows, doneRes, membersRes] = await Promise.all([
+    fetchAll<Activity>((f, t) => supabase.from("activities").select("*").eq("done", false)
+      .order("due_date", { nullsFirst: false }).order("due_time", { nullsFirst: false }).order("id").range(f, t)),
     supabase.from("activities").select("*").eq("done", true).gte("done_at", since)
       .order("done_at", { ascending: false }).limit(500),
     supabase.from("profiles").select("id, full_name, avatar_url").order("full_name"),
   ]);
-  const activities = [...((openRes.data ?? []) as Activity[]), ...((doneRes.data ?? []) as Activity[])];
+  const activities = [...openRows, ...((doneRes.data ?? []) as Activity[])];
 
   const deals = await fetchByIds<DealLite>(supabase, "deals", "id, title, person_id, organization_id, status, delivery_status", activities.map((a) => a.deal_id));
   const persons = await fetchByIds<PersonLite>(supabase, "persons", "id, first_name, last_name, organization_id",
